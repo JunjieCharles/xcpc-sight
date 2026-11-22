@@ -110,7 +110,7 @@ test('preview navigation: desktop/mobile, dates, hosts, public rows, switching a
       await evaluate('window.scrollTo(0, 0)');
       assert.deepEqual(await evaluate(`Array.from(document.querySelectorAll('tr[data-preview-id="ccpc-2026-changchun"] .preview-cutoff-value'), el => el.textContent)`), ['10', '84', '252', '576']);
       assert.equal(await evaluate(`document.querySelectorAll('#preview-online-navigation button').length`), 3);
-      assert.deepEqual(await evaluate(`Array.from(document.querySelectorAll('.preview-official-count'), el => el.textContent)`), ['403', '300', '319', '369', '332', '300', '401', '300', '300']);
+      assert.deepEqual(await evaluate(`Array.from(document.querySelectorAll('.preview-official-count'), el => el.textContent)`), ['403', '300', '319', '369', '332', '300', '401', '300', '300', '360']);
       assert.equal(await evaluate(`document.querySelectorAll('.preview-cutoff-table thead th').length`), 8);
       assert.deepEqual(await evaluate(`Array.from(document.querySelectorAll('.preview-cutoff-table tbody tr[data-preview-id]'), el => el.dataset.previewId)`),
         ['icpc-2026-xian', 'ccpc-2026-changchun', 'icpc-2026-chengdu', 'icpc-2026-wuhan',
@@ -119,9 +119,13 @@ test('preview navigation: desktop/mobile, dates, hosts, public rows, switching a
         [['2026-10-18', '西北工业大学'], ['2026-10-18', '东北师范大学'],
           ['2026-10-25', '电子科技大学'], ['2026-11-01', '武汉大学'],
           ['2026-11-08', '南京航空航天大学'], ['2026-11-08', '乐山师范学院'],
-          ['2026-11-15', '东北大学'], ['2026-11-15', '长江大学'], ['2026-11-22', '厦门大学']]);
+          ['2026-11-15', '东北大学'], ['2026-11-15', '长江大学'], ['2026-11-22', '厦门大学'], ['2026-12-06', '上海大学']]);
       assert.equal(await evaluate(`document.querySelectorAll('.preview-summary-only button, .preview-summary-only a, .preview-summary-only[data-preview-id]').length`), 0);
-      assert.equal(await evaluate(`document.querySelectorAll('.preview-summary-only').length`), 0);
+      assert.deepEqual(await evaluate(`Array.from(document.querySelectorAll('.preview-summary-only th'), el => el.textContent)`), ['ICPC 上海']);
+      assert.deepEqual(await evaluate(`Array.from(document.querySelectorAll('.preview-summary-only .preview-cutoff-value'), el => el.textContent)`), ['9', '69', '342', '690']);
+      const beforeClick = await evaluate('location.href');
+      await evaluate(`document.querySelector('.preview-summary-only th').click()`);
+      assert.equal(await evaluate('location.href'), beforeClick);
       assert.equal(await evaluate(current('ccpc-2026-changchun')), true);
       await evaluate(`document.querySelector('tr[data-preview-id="icpc-2026-chengdu"] td').click()`);
       await waitFor(current('icpc-2026-chengdu'));
@@ -273,8 +277,9 @@ test('Shenyang complete preview: desktop/mobile, source, sorting and eligibility
       assert.equal(await evaluate(`document.querySelectorAll('#preview-body .preview-power-cell, #preview-body .preview-medals').length > 0`), true);
       assert.equal(await evaluate(`document.querySelector('#preview-head th[aria-sort]')?.textContent.includes('XCPC Rating')`), true);
       assert.equal(await evaluate(`document.querySelector('.preview-school-rank-note').textContent.includes('NOI')`), true);
-      assert.ok(await evaluate(`document.querySelectorAll('#preview-body .has-noi').length > 0`));
-      assert.ok(await evaluate(`document.querySelectorAll('#preview-body .has-ioi').length > 0`));
+      await evaluate(`document.querySelector('#preview-scroll').scrollIntoView({block: 'start'});
+        document.querySelector('#preview-scroll').scrollTop = 0`);
+      await waitFor(`document.querySelector('#preview-body .has-noi') && !!document.querySelector('#preview-body .has-ioi')`);
       await send('Page.bringToFront');
       await evaluate(`new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))`);
       await evaluate(`document.querySelector('#preview-body .preview-team-identity').focus({ preventScroll: true })`);
