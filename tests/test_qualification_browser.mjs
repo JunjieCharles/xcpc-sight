@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import { mkdir, writeFile } from "node:fs/promises";
 import test from "node:test";
+import { xiamenForecastFixture } from "./fixtures/xiamen-forecast.mjs";
 
 const debuggerUrl = process.env.QUALIFICATION_BROWSER_URL;
 const siteUrl = process.env.QUALIFICATION_SITE_URL || "http://127.0.0.1:8016/";
@@ -105,6 +106,18 @@ test("qualification tabs, deep links, filters and shared responsive layout", { s
         if (mode === "ccpcf") {
           assert.deepEqual(await evaluate("[...document.querySelectorAll('.qualification-station-title')].map(e => e.textContent)"), ["长春", "乐山", "荆州", "厦门"]);
           assert.match(await evaluate("document.querySelector('.qualification-toolbar [aria-live]').textContent"), /^显示 \d+ 行$/);
+          assert.equal(await evaluate("document.querySelectorAll('td[data-role=selected].qualification-safe').length"), 120);
+          assert.equal(await evaluate("document.querySelectorAll('.qualification-forecast-metrics, .qualification-key.qualification-pending, .qualification-key[class*=pressure], td.qualification-forecast').length"), 0);
+          assert.match(await evaluate("document.querySelector('.qualification-table thead th:last-child').textContent"), /厦门.*300 支正式队/);
+          for (const [channel, row] of [[1, 84], [2, 31]]) {
+            assert.equal(await evaluate(`document.querySelectorAll('.qualification-table tbody tr:nth-child(${row}) td.qualification-channel-${channel}-bottom').length`), 4);
+          }
+
+          // Exercise the archived pre-contest controls before reloading the finished page.
+          const { snapshot, preview } = xiamenForecastFixture();
+          await evaluate(`import('./js/qualification-view.mjs').then(({renderQualification}) => {
+            renderQualification(document.querySelector('#qualification-view'), ${JSON.stringify(snapshot)}, 'ccpcf', [${JSON.stringify(preview)}]);
+          })`);
           assert.equal(await evaluate("document.querySelectorAll('td[data-role=selected]').length"), 121);
           assert.equal(await evaluate("document.querySelectorAll('td.qualification-forecast-qualified').length"), 23);
           assert.deepEqual(await evaluate("[...document.querySelectorAll('.qualification-legend .qualification-forecast, .qualification-legend .qualification-forecast-qualified')].map(key => key.textContent)"), ["前瞻排名", "预计出线"]);

@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
+import { xiamenForecastFixture } from "./fixtures/xiamen-forecast.mjs";
 import test from "node:test";
 import { buildCcpcfQualification, ccpcfRegionEdges } from "../static/js/ccpcf-qualification.mjs";
 import { validateQualification, loadQualification } from "../static/js/qualification.mjs";
@@ -121,14 +122,17 @@ test("partial rosters prevent a guaranteed second slot and invalid identities fa
   assert.throws(() => validateQualification(d), /stations\[0\].*member keys/);
 });
 
-test("published CCPCF snapshot is pinned independently and includes the current three stations", () => {
+test("published CCPCF snapshot is pinned independently and includes the four completed stations", () => {
   const d = JSON.parse(fs.readFileSync(new URL("../static/data/qualification/ccpcf-2026-2027.json", import.meta.url)));
   const m = buildCcpcfQualification(d);
   assert.deepEqual(m.stations.map(s => s.id), ["ccpc2026changchun", "ccpc2026leshan", "ccpc2026jingzhou", "ccpc2026xiamen"]);
-  assert.deepEqual(m.channels.map(c => [c.selected.length, c.cutoffRank]), [[101, 92], [20, 33]]);
-  assert.deepEqual(m.channels.map(c => c.regionRows), [[92, 92, 92, 92], [33, 33, 33, 33]]);
-  assert.deepEqual(m.channels.map(c => c.selected.filter(g => g.certainty === "safe").length), [56, 0]);
-  assert.equal(m.pendingCount, 1);
+  assert.deepEqual(m.channels.map(c => [c.selected.length, c.cutoffRank]), [[100, 84], [20, 31]]);
+  assert.deepEqual(m.channels.map(c => c.regionRows), [[84, 84, 84, 84], [31, 31, 31, 31]]);
+  assert.deepEqual(m.channels.map(c => c.selected.filter(g => g.certainty === "safe").length), [100, 20]);
+  assert.equal(m.pendingCount, 0);
+  assert.deepEqual(m.forecastMetrics, []);
+  assert.deepEqual(m.channels.map(c => c.selected.filter(g => g.representative.column === 3).length), [26, 5]);
+  assert.equal(m.stations.at(-1).entries.length, 300);
   assert.equal(d.ruleSeason, "2025-2026");
   const index = JSON.parse(fs.readFileSync(new URL("../static/data/index.json", import.meta.url)));
   validateIndex(index);
@@ -151,9 +155,7 @@ test("loader selects the CCPCF path and rejects mismatched kinds", async () => {
 });
 
 test("Xiamen shows the published ranking and detects displacement of an individual school team", () => {
-  const read = path => JSON.parse(fs.readFileSync(new URL(`../static/data/${path}.json`, import.meta.url)));
-  const snapshot = read("qualification/ccpcf-2026-2027");
-  const preview = read("previews/ccpc-2026-xiamen");
+  const { snapshot, preview } = xiamenForecastFixture();
   const m = buildCcpcfQualification(snapshot, [preview]);
   const rows = m.stations.at(-1).entries;
   assert.equal(m.pendingCount, 1);
@@ -173,9 +175,7 @@ test("Xiamen shows the published ranking and detects displacement of an individu
 });
 
 test("Xiamen projects both qualification channels from the chosen power dimension", () => {
-  const read = path => JSON.parse(fs.readFileSync(new URL(`../static/data/${path}.json`, import.meta.url)));
-  const snapshot = read("qualification/ccpcf-2026-2027");
-  const preview = read("previews/ccpc-2026-xiamen");
+  const { snapshot, preview } = xiamenForecastFixture();
   for (const [metric, secondTeam, unranked, qualifying, displaced] of [
     ["power", "Oblivion", 0, 23, 17],
     ["xcpcrating", "呆呆鸡", 0, 23, 15],

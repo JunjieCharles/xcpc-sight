@@ -1,5 +1,17 @@
 # 2026–2027 赛季与前瞻
 
+## 2026-11-22 厦门赛后 Rating
+
+厦门为本赛季第 12 场计分赛。300 支正式队全部过题，产生 900 条个人参赛记录，23 人首次计入本赛季。累计 9484 名选手，最终分范围 1236–2118。重算后逐人核对，前十一场参赛记录与原快照一致。
+
+使用 RankLand 于北京时间 11 月 22 日 16:50 发布的 SRK，文件 ID 为 `117909606474412032`，SHA-256 为 `2e99b8e72d9ed1474afee2156feaad5187669a505fd445d8fc855551ca498f54`。11 月 19 日前瞻、身份和评分沿用赛前快照。[厦门榜单](https://rl.algoux.cn/ranklist/ccpc2026xiamen) · [固定 SRK 下载](https://cdn.algoux.cn/rankland/file/117909606474412032/ccpc2026xiamen.srk.json)
+
+准备好前十一场与厦门的固定 SRK 后，在项目根目录运行以下命令。脚本校验十二份输入，重建本赛季 Rating 并更新厦门复盘。CCPCF 随后读取复盘中登记的哈希生成四站成绩快照。[厦门复盘](post-contest-review.md#2026-11-22-厦门赛后复盘) · [CCPCF 重建命令](ccpcf-qualification-tracker.md#页面和数据契约)
+
+```bash
+python -m scripts.publish_xiamen_2026_results --input-dir data-cache/results-20261122-rankland --previous-input-dir data-cache/results-20261108-rankland --previous-input-dir data-cache/results-20261115-rankland
+```
+
 ## 2026-11-19 厦门站前瞻
 
 第十二届 CCPC 厦门站由厦门大学承办。正式赛为北京时间 **11 月 22 日 09:00–14:00**，见[参赛手册](../static/sources/ccpc-2026-xiamen-manual.pdf) PDF 第 9 页。名单位于 PDF 第 24–33 页（印刷页码 22–31），按序号 1–326 和每行的类型收录 **300 支正式队、26 支打星队、977 个队员条目**。校名、队名和姓名在各自单元格内拼接换行；第 325 队只列两名队员，第 326 队有重复的底层文字，按可见页面核对为可成豪、孔维飒、韩子睿。手册 SHA-256 为 `93fc62514bf66aa68987a65d66799290e85822079e818dc459614660ec4cb9c1`，身份摘要和原始名单见[厦门名单快照](../static/data/rosters/ccpc-2026-xiamen.json)。

@@ -1,6 +1,6 @@
 // CCPCF awards school slots by best regional rank, independently of ICPC traversal.
-import { validateQualification } from "./qualification.mjs?v=20261119-112";
-import { buildPreviewPower, buildPreviewRanks, previewPowerDimensions, previewPowerMetricIds, sortPreviewTeams } from "./preview.mjs?v=20261119-112";
+import { validateQualification } from "./qualification.mjs?v=20261122-113";
+import { buildPreviewPower, buildPreviewRanks, previewPowerDimensions, previewPowerMetricIds, sortPreviewTeams } from "./preview.mjs?v=20261122-113";
 
 const compareText = (a, b) => a < b ? -1 : a > b ? 1 : 0;
 const compareGroup = (a, b) => a.bestRank - b.bestRank || compareText(a.key, b.key);
@@ -226,10 +226,14 @@ export function buildCcpcfQualification(data, previews = null, metric = "power")
         const representative = appearance === group.representative;
         const role = selected ? representative ? "selected" : "duplicate" : "outside";
         if (role === "selected") boundaryRow = Math.max(boundaryRow, row + 1);
-        const reason = selected
-          ? `本校第 ${group.channel} 名额渠道第 ${group.channelRank} 名（最佳站内排名 ${group.bestRank}）；名额归学校。`
-            + (group.outlook ? ccpcfOutlooks[group.outlook].legend : group.certainty === "safe" ? "在未知赛站严格更好名次的上界下仍可保留。" : "后续成绩、成员合并或身份核验仍可能影响名额。")
-          : index >= 2 ? "合并后本校已有两支排名更好的队伍。" : "当前未达到本渠道名额线。";
+        let reason = index >= 2 ? "合并后本校已有两支排名更好的队伍。" : "当前未达到本渠道名额线。";
+        if (selected) {
+          reason = `本校第 ${group.channel} 名额渠道第 ${group.channelRank} 名（最佳站内排名 ${group.bestRank}）；名额归学校。`;
+          if (group.outlook) reason += ccpcfOutlooks[group.outlook].legend;
+          else if (pendingCount) reason += group.certainty === "safe"
+            ? "在未知赛站严格更好名次的上界下仍可保留。" : "后续成绩、成员合并或身份核验仍可能影响名额。";
+          else if (group.certainty !== "safe") reason += "成员身份仍待核验。";
+        }
         cells.set(position, { team, row, column, position, role, certainty: selected ? group.certainty : null,
           outlook: role === "selected" ? group.outlook : null,
           pressure: selected ? group.pressure : null, hosting: null, schoolRank: index + 1,

@@ -1,5 +1,5 @@
-import { buildQualification, cellPresentation, qualificationDuplicateLabel, qualificationRegionEdges, stationSize } from "./qualification.mjs?v=20261119-112";
-import { buildCcpcfQualification, ccpcfOutlooks, ccpcfRegionEdges } from "./ccpcf-qualification.mjs?v=20261119-112";
+import { buildQualification, cellPresentation, qualificationDuplicateLabel, qualificationRegionEdges, stationSize } from "./qualification.mjs?v=20261122-113";
+import { buildCcpcfQualification, ccpcfOutlooks, ccpcfRegionEdges } from "./ccpcf-qualification.mjs?v=20261122-113";
 
 function el(tag, className = "", text = "") {
   const element = document.createElement(tag);
@@ -34,15 +34,24 @@ export function renderQualification(container, data, mode, previews = []) {
     "pressure-medium": "中：潜在竞争位置中，超过一半新增占位，才会触及名额限制。",
     "pressure-high": "高：潜在竞争位置中，一半或更少新增占位，就会触及名额限制。",
   };
-  const statusKeys = model.hasForecast && model.pendingCount === 1 ? Object.entries(ccpcfOutlooks).map(([kind, value]) => [kind, value.legend]) :
-    [["safe", "确定出线"], ["pressure-low", "待定出线 · 占位压力低"], ["pressure-medium", "待定出线 · 占位压力中"], ["pressure-high", "待定出线 · 占位压力高"]];
+  let statusKeys = [["safe", "确定出线"]];
+  if (model.hasForecast && model.pendingCount === 1) {
+    statusKeys = Object.entries(ccpcfOutlooks).map(([kind, value]) => [kind, value.legend]);
+  } else if (ccpcf && model.pendingCount === 0) {
+    if (model.safe.size < model.current.selected.size) {
+      statusKeys.push(["pressure-low", "待定出线 · 成员身份待核验"]);
+    }
+  } else {
+    statusKeys.push(["pressure-low", "待定出线 · 占位压力低"], ["pressure-medium", "待定出线 · 占位压力中"],
+      ["pressure-high", "待定出线 · 占位压力高"]);
+  }
   const stationKeys = [];
   if (model.forecastMetrics?.length) stationKeys.push(["forecast", "前瞻排名"]);
-  if (!model.hasForecast) stationKeys.push(["pending", "待赛"]);
+  if (!model.hasForecast && (!ccpcf || model.pendingCount)) stationKeys.push(["pending", "待赛"]);
   for (const [kind, label] of [...statusKeys, ["candidate", "出线区域可选队伍"], ["outside", "未出线"], ["duplicate", qualificationDuplicateLabel(mode)], ...stationKeys]) {
     if (mode !== "wf" && kind === "candidate") continue;
     const key = el("span", `qualification-key qualification-${kind}`, label);
-    if (pressureDefinitions[kind]) {
+    if (pressureDefinitions[kind] && (!ccpcf || model.pendingCount)) {
       key.title = pressureDefinitions[kind];
     }
     legend.append(key);

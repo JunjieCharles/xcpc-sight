@@ -33,16 +33,27 @@ RESULTS = (
 
 
 def publish(input_dir: Path, previous_input_dir: Path, data_dir: Path) -> None:
+    publish_results(input_dir, [previous_input_dir], data_dir, INPUTS, RESULTS)
+
+
+def publish_results(
+    input_dir: Path, previous_input_dirs: list[Path], data_dir: Path,
+    previous_inputs: tuple, results: tuple,
+) -> None:
     root = Path(__file__).resolve().parents[1]
     normalizer = DefaultNormalizer(
         school_aliases=load_school_aliases(root / "config/school-aliases.json")
     )
     contests = []
     reviews = []
-    specs = {cid: (pid, fid, sha) for cid, _, pid, fid, sha in RESULTS}
-    for cid, collection, sha in (*INPUTS, *((c, s, h) for c, s, _, _, h in RESULTS)):
-        directory = input_dir if cid in specs else previous_input_dir
-        raw = (directory / f"{cid}.srk.json").read_bytes()
+    specs = {cid: (pid, fid, sha) for cid, _, pid, fid, sha in results}
+    for cid, collection, sha in (*previous_inputs, *((c, s, h) for c, s, _, _, h in results)):
+        directories = [input_dir] if cid in specs else previous_input_dirs
+        paths = [directory / f"{cid}.srk.json" for directory in directories]
+        path = next((p for p in paths if p.is_file()), None)
+        if path is None:
+            raise FileNotFoundError(f"{cid}: pinned SRK not found in {directories}")
+        raw = path.read_bytes()
         if hashlib.sha256(raw).hexdigest() != sha:
             raise ValueError(f"{cid}: SRK SHA-256 mismatch")
         payload = json.loads(raw)

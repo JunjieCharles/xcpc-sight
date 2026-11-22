@@ -12,14 +12,14 @@
 
 ICPC 盘点暂按同校部分成员重复视为同队处理：按遍历顺序保留先录取队伍、跳过后者，不合并名单或成绩；WF 候选队也按此去重。这是本站暂定口径，具体说明见[身份和去重](doc/qualification-tracker.md#身份和去重)。
 
-**CCPCF 名额盘点**可通过 `?series=2026-2027&view=ccpcf` 直达，展示长春、乐山、荆州成绩，以及厦门前瞻排名。表格上方的“前瞻排名指标”按钮可统一切换各前瞻列的排名依据，查看对应的预计出线队伍和危险度。厦门列以紫色标记预计出线的代表队，其余前瞻队伍使用更淡的紫色。当前入围队伍逐队核查同校挤占和两条渠道。绿色为“确定出线”；红色（按前瞻被挤出）和黄色（按前瞻入围，仍有风险）均为“待定出线”。按重叠成员合并队伍、取最好名次，分别盘点学校第一与第二名额，包含边界并列。暂按用户指定的官方 2025–2026 规则推演本赛季，规则链接位于底部名额类别旁；女生、高职及特殊奖励渠道标注“（本页不包含）”。规则、限制与离线重建见 [CCPCF 盘点说明](doc/ccpcf-qualification-tracker.md)。
+**CCPCF 名额盘点**已纳入长春、乐山、荆州和厦门四站成绩。按同校重叠成员合并队伍、取最好名次，100 所学校取得第一名额，其中 20 所另取得第二名额。两条渠道沿用 2025–2026 赛季规则，均包含边界并列。女生、高职及特殊奖励另行分配。[查看盘点](https://junjiecharles.github.io/xcpc-sight/?series=2026-2027&view=ccpcf) · [规则与盘点口径](doc/ccpcf-qualification-tracker.md)
 
 在线页面无需安装。选择系列后，可以查看 Rating 与参赛记录、搜索选手或学校，并在有数据的系列中切换题目难度、赛前前瞻和赛后复盘。各页共用宽屏布局，减少两侧空白；SERIES 在桌面保持左侧、窄屏统一位于上方。
 
 | 系列 | 已发布内容 |
 | --- | --- |
 | 2025–2026 ICPC + CCPC | 选手 Rating、题目难度 |
-| 2026–2027 ICPC + CCPC | 三场网络赛及西安、长春、成都、武汉站的选手 Rating、赛前前瞻和赛后复盘 |
+| 2026–2027 ICPC + CCPC | 三场网络赛及西安、长春、成都、武汉、南京、乐山、沈阳、荆州、厦门九站的选手 Rating、赛前前瞻和赛后复盘 |
 | 2026 牛客暑期多校训练营 | 第一至第十场报名实体 Rating、题目难度 |
 | 2026 HDU 暑期联赛 | CID 1229 至 1238 报名实体 Rating、题目难度 |
 
@@ -80,7 +80,7 @@ python scripts/generate_problem_rating_static_data.py
 
 ### 赛前前瞻与赛后复盘
 
-厦门站正式赛定于 11 月 22 日 09:00–14:00。前瞻收录 300 支正式队和 26 支打星队，可从赛站表点击“CCPC 厦门”，查看队员评分、网络赛排名、奖牌及两季战绩。[厦门站前瞻](https://junjiecharles.github.io/xcpc-sight/?series=2026-2027&view=preview&previewContest=ccpc-2026-xiamen) · [名单与来源核查](doc/season-2026-2027-preview.md#2026-11-19-厦门站前瞻)
+厦门站正式赛于 11 月 22 日 09:00–14:00 举行。前瞻收录 300 支正式队和 26 支打星队，可从赛站表点击“CCPC 厦门”，查看队员评分、网络赛排名、奖牌及两季战绩。[厦门站前瞻](https://junjiecharles.github.io/xcpc-sight/?series=2026-2027&view=preview&previewContest=ccpc-2026-xiamen) · [名单与来源核查](doc/season-2026-2027-preview.md#2026-11-19-厦门站前瞻)
 
 沈阳前瞻包含 415 队（400 正式、15 打星），暂时仅展示三场网络赛排名指标，保留成员 NOI／IOI 标记与两季历史战绩，名单来源只提供 PDF 手册。直达参数为 `?series=2026-2027&view=preview&previewContest=icpc-2026-shenyang`，名单与数据契约见[沈阳前瞻说明](doc/season-2026-2027-preview.md#2026-11-04-沈阳网络赛排名前瞻)。
 
@@ -96,13 +96,7 @@ python scripts/generate_review_data.py
 
 默认下载指定版本的首场 SRK，校验 SHA-256 后生成 `static/data/reviews/2026-2027.json`，不刷新赛前评分或索引。使用 `--srk` 可离线生成；其他场次参数、官方移除队伍的映射与匹配规则见[复盘生成说明](doc/post-contest-review.md)。
 
-西安、长春、成都、武汉已计入本赛季 Rating，共 7 场、9212 名选手。赛后复盘为各项排名指标显示金银铜各档的精确预测命中率（同档命中数 / 预测该档队数）及计数，包含网络赛排名指标。武汉复盘覆盖 369 支正式队伍，默认展示该场。准备好前六份固定 SRK 和武汉结果后，可离线重建本赛季 Rating 并更新武汉复盘，保留其他场次复盘：
-
-```bash
-python -m scripts.publish_wuhan_2026_results --input-dir data-cache/results-20261101-rankland --previous-input-dir data-cache/results-20261101-rankland
-```
-
-输入版本、下载地址和哈希见[赛季发布说明](doc/season-2026-2027-preview.md#2026-11-01-武汉赛后-rating)，有效样本、并列与准确率口径见[复盘说明](doc/post-contest-review.md#2026-11-01-武汉赛后复盘)。
+截至 11 月 22 日，2026–2027 赛季累计 12 场、9484 名选手。厦门站 300 支正式队全部计入，复盘默认展示厦门，可切换五项赛前指标查看实际名次及金银铜同档命中数。[厦门单场 Rating](https://junjiecharles.github.io/xcpc-sight/?series=2026-2027&contest=ccpc2026xiamen) · [厦门赛后复盘](https://junjiecharles.github.io/xcpc-sight/?series=2026-2027&view=review&reviewContest=ccpc2026xiamen) · [固定输入与离线重建命令](doc/season-2026-2027-preview.md#2026-11-22-厦门赛后-rating)
 
 ### 其他数据工具
 

@@ -11,12 +11,13 @@ const preview = validatePreview(await read("./fixtures/review/preview.json"));
 const review = validateReview(await read("./fixtures/review/results.json"), [preview]);
 const contest = review.contests[0];
 const byId = analysis => Object.fromEntries(analysis.rows.map(t => [t.id, t]));
-const regionalPreviews = await Promise.all(["icpc-2026-xian", "ccpc-2026-changchun", "icpc-2026-chengdu", "icpc-2026-wuhan", "icpc-2026-nanjing", "ccpc-2026-leshan", "icpc-2026-shenyang", "ccpc-2026-jingzhou"]
+const regionalPreviews = await Promise.all(["icpc-2026-xian", "ccpc-2026-changchun", "icpc-2026-chengdu", "icpc-2026-wuhan", "icpc-2026-nanjing", "ccpc-2026-leshan", "icpc-2026-shenyang", "ccpc-2026-jingzhou", "ccpc-2026-xiamen"]
   .map(async id => validatePreview(await read(`../static/data/previews/${id}.json`))));
 
-test("November 15 reviews cover final official rosters and exclude the removed preview team", async () => {
+test("November regional reviews cover the final official rosters", async () => {
   const doc = await read("../static/data/reviews/2026-2027.json");
   for (const [id, count, active, medals, edges, sha] of [
+    ["ccpc2026xiamen", 300, 300, [30, 60, 90], [30, 90, 180], "2e99b8e72d9ed1474afee2156feaad5187669a505fd445d8fc855551ca498f54"],
     ["icpc2026shenyang", 401, 401, [40, 81, 119], [40, 120, 240], "71bf9079b565ffa843b945bd9bb90b53e53e2b8eefd3297c460f81c875dac1f5"],
     ["ccpc2026jingzhou", 300, 300, [30, 60, 90], [30, 90, 180], "8a097d795d16bf05ffb541b17235997929e592d45d68850be74b55bc079b448c"],
   ]) {
@@ -38,7 +39,7 @@ test("November 15 reviews cover final official rosters and exclude the removed p
       assert.ok(!buildReviewAnalysis(p, c, "power").rows.some(t => t.id === "t_e976fc1eb2b05c4dea27"));
     } else {
       assert.ok(c.teams.every(t => !t.resultStatus && t.hasActivity));
-      assert.ok(!c.teams.some(t => t.previewTeamId === "t_260fc04dc78d66ccda61"));
+      if (id === "ccpc2026jingzhou") assert.ok(!c.teams.some(t => t.previewTeamId === "t_260fc04dc78d66ccda61"));
     }
   }
 });
@@ -330,7 +331,7 @@ test("published second preliminary joins all teams and compares all seven pre-co
   const p = validatePreview(await read("../static/data/previews/icpc-2026-preliminary-2.json"));
   const ccpc = validatePreview(await read("../static/data/previews/ccpc-2026-preliminary.json"));
   const r = validateReview(await read("../static/data/reviews/2026-2027.json"), [first, p, ccpc, ...regionalPreviews]);
-  assert.deepEqual(r.contests.map(c => c.id), ["icpc2026preliminary-1", "icpc2026preliminary-2", "ccpc2026preliminary", "icpc2026xi_an", "ccpc2026changchun", "icpc2026chengdu", "icpc2026wuhan", "icpc2026nanjing", "ccpc2026leshan", "icpc2026shenyang", "ccpc2026jingzhou"]);
+  assert.deepEqual(r.contests.map(c => c.id), ["icpc2026preliminary-1", "icpc2026preliminary-2", "ccpc2026preliminary", "icpc2026xi_an", "ccpc2026changchun", "icpc2026chengdu", "icpc2026wuhan", "icpc2026nanjing", "ccpc2026leshan", "icpc2026shenyang", "ccpc2026jingzhou", "ccpc2026xiamen"]);
   const c = r.contests[1];
   assert.equal(c.previewId, p.id);
   assert.equal(c.startAt, "2026-09-12T13:00:00+08:00");
@@ -423,8 +424,8 @@ test("regional reviews preserve preview power and compare only its constituent m
   for (const p of regionalPreviews) {
     const c = doc.contests.find(c => c.previewId === p.id);
     const original = structuredClone(p);
-    const activeCount = c.id === "icpc2026shenyang" ? 401 : c.id === "ccpc2026jingzhou" ? 300 : c.id === "ccpc2026leshan" ? 299 : c.id === "icpc2026nanjing" ? 332 : c.id === "icpc2026wuhan" ? 369 : c.id === "icpc2026chengdu" ? 319 : c.id === "icpc2026xi_an" ? 402 : 298;
-    assert.equal(c.source.fileId, c.id === "icpc2026shenyang" ? "115431517127405568" : c.id === "ccpc2026jingzhou" ? "115429582852816896" : c.id === "ccpc2026leshan" ? "112852971716554752" : c.id === "icpc2026nanjing" ? "112868693578563584" : c.id === "icpc2026wuhan" ? "110327570620391424" : c.id === "icpc2026chengdu" ? "107769046547718144" : c.id === "icpc2026xi_an" ? "105318714861256704" : "105706787390464000");
+    const activeCount = c.id === "icpc2026shenyang" ? 401 : ["ccpc2026jingzhou", "ccpc2026xiamen"].includes(c.id) ? 300 : c.id === "ccpc2026leshan" ? 299 : c.id === "icpc2026nanjing" ? 332 : c.id === "icpc2026wuhan" ? 369 : c.id === "icpc2026chengdu" ? 319 : c.id === "icpc2026xi_an" ? 402 : 298;
+    assert.equal(c.source.fileId, c.id === "ccpc2026xiamen" ? "117909606474412032" : c.id === "icpc2026shenyang" ? "115431517127405568" : c.id === "ccpc2026jingzhou" ? "115429582852816896" : c.id === "ccpc2026leshan" ? "112852971716554752" : c.id === "icpc2026nanjing" ? "112868693578563584" : c.id === "icpc2026wuhan" ? "110327570620391424" : c.id === "icpc2026chengdu" ? "107769046547718144" : c.id === "icpc2026xi_an" ? "105318714861256704" : "105706787390464000");
     assert.equal(c.source.url, `https://rl.algoux.cn/ranklist/${c.id}`);
     const power = buildPreviewPower(p.teams, p.metricSources.map(m => m.id), previewPowerMetricIds(p));
     assert.deepEqual(reviewMetrics(p).map(m => m.id), Object.keys(expected[c.id]));
