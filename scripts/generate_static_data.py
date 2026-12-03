@@ -197,6 +197,10 @@ def preview_specs() -> tuple[PreviewSpec, ...]:
             repository_root / "static/data/previews/ccpc-2026-xiamen.json",
             "previews/ccpc-2026-xiamen.json",
         ),
+        PreviewSpec(
+            repository_root / "static/data/previews/icpc-2026-shanghai.json",
+            "previews/icpc-2026-shanghai.json",
+        ),
     )
 
 

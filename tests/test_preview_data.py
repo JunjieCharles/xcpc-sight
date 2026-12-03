@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import hashlib
 import json
 from pathlib import Path
 
@@ -383,6 +384,39 @@ def test_nanjing_current_ratings_use_seven_contests_without_ladies() -> None:
     assert "ccpc2026ladies" not in preview["medalSources"]["cpcfinderCoveredContestIds"]
 
 
+def test_shanghai_manual_identities_and_precontest_sources() -> None:
+    static = Path(__file__).resolve().parents[1] / "static"
+    roster = generator.load_json(static / "data/rosters/icpc-2026-shanghai.json")
+    preview = generator.load_json(static / "data/previews/icpc-2026-shanghai.json")
+    source = roster["source"]
+    assert source["pdfPages"] == [13, 22]
+    assert source["url"] == preview["teamSource"]["url"]
+    assert source["url"] == "./sources/icpc-2026-shanghai-manual.pdf"
+    pdf_hash = hashlib.sha256((static / source["url"]).read_bytes()).hexdigest()
+    assert pdf_hash == source["sha256"] == (
+        "c5541dc995632b50f981c2f3a2f30f56d5119e1a567d6c97674f270e57fa10fd")
+    teams = roster["teams"]
+    assert hashlib.sha256(json.dumps(teams, ensure_ascii=False, separators=(",", ":"))
+                          .encode()).hexdigest() == source["identitySha256"] == (
+        "650e33b6bc7c00db73d7667447bb22aa6d05954ddc1f3cd6a6299a55317f9fb8")
+    assert teams == [
+        dict(school=t["school"], name=t["name"], members=[m["name"] for m in t["members"]],
+             excluded=t["excluded"]) for t in preview["teams"]
+    ]
+    assert teams[80]["members"][1] == "Tuvshinbayar Mandakh"
+    assert teams[111]["excluded"] and teams[111]["members"][0] == "房辰燏"
+    assert preview["matchingSummary"] == dict(members=1170, currentSeason=1057, previousSeason=566,
+                                              xcpcrating=1085, xcpcElo=1108, cpcfinder=926)
+    assert preview["sourceSnapshots"]["currentSeason"] == "2026-11-22T09:00:00+08:00"
+    assert preview["sourceSnapshots"]["xcpcrating"] == "2026-11-25T09:02:17.118969+00:00"
+    assert preview["sourceSnapshots"]["xcpcElo"] == "2026-12-02T07:17:07.585Z"
+    assert preview["sourcesFetchedAt"] == preview["sourceSnapshots"]["cpcfinder"]
+    history = {h["contestId"] for t in preview["teams"] for h in t["currentSeasonHistory"]}
+    assert "ccpc2026xiamen" in history and len(history) == 9
+    assert history == set(preview["medalSources"]["cpcfinderCoveredContestIds"])
+    assert preview["medalSources"]["addedContestIds"] == []
+
+
 def test_default_publication_includes_all_preview_snapshots() -> None:
     from scripts.generate_static_data import preview_specs
 
@@ -391,10 +425,10 @@ def test_default_publication_includes_all_preview_snapshots() -> None:
         "icpc-2026-preliminary-1", "icpc-2026-preliminary-2", "ccpc-2026-preliminary",
         "icpc-2026-xian", "ccpc-2026-changchun", "icpc-2026-chengdu", "icpc-2026-wuhan",
         "ccpc-2026-leshan", "icpc-2026-nanjing", "icpc-2026-shenyang", "ccpc-2026-jingzhou",
-        "ccpc-2026-xiamen",
+        "ccpc-2026-xiamen", "icpc-2026-shanghai",
     ]
     assert [len(document["teams"]) for document in documents] == [
-        2535, 2636, 2173, 418, 336, 328, 438, 348, 374, 416, 321, 326,
+        2535, 2636, 2173, 418, 336, 328, 438, 348, 374, 416, 321, 326, 390,
     ]
     for document in documents[:2]:
         matches = [

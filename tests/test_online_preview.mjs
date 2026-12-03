@@ -547,9 +547,13 @@ test('summary-only stations validate, load independently, and yield to full prev
   assert.equal(groups.regional.at(-1).summaryOnly, true);
   assert.ok(!('teams' in leshan));
   assert.equal(shanghai.id, 'icpc-2026-shanghai');
-  assert.equal(shanghai.sources.rosterStatus, 'ACCEPTED');
-  assert.deepEqual([shanghai.teamCount, shanghai.officialTeamCount, shanghai.excludedTeamCount, shanghai.matchedOfficialTeamCount], [360, 360, 0, 330]);
-  assert.deepEqual(shanghai.cutoffs, { cup: 9, gold: 69, silver: 342, bronze: 690 });
+  const fullShanghai = validatePreview(JSON.parse(await readFile(
+    new URL('../static/data/previews/icpc-2026-shanghai.json', import.meta.url), 'utf8')));
+  assert.equal(shanghai.sources.rosterUrl, fullShanghai.teamSource.url);
+  assert.deepEqual([shanghai.teamCount, shanghai.officialTeamCount, shanghai.excludedTeamCount, shanghai.matchedOfficialTeamCount], [390, 361, 29, 346]);
+  assert.deepEqual(shanghai.cutoffs, { cup: 9, gold: 69, silver: 348, bronze: 664 });
+  assert.deepEqual(buildPreviewCutoffs(fullShanghai), shanghai.cutoffs);
+  assert.deepEqual(previewPowerMetricIds(fullShanghai), ['xcpcrating', 'xcpcElo', 'currentSeason', 'onlineRanks']);
   assert.equal(previewNavigationGroups([{ ...chengdu, teams: [] }], chengdu.id, document.contests).regional[0].summaryOnly, undefined);
   const store = createPreviewStore('https://example.test/data/index.json', async url => {
     assert.equal(url, 'https://example.test/data/regional-cutoffs/2026-2027.json');
