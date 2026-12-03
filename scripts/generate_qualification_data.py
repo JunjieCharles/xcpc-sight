@@ -4,14 +4,84 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+from collections.abc import Iterator
+from dataclasses import replace
+from itertools import groupby
+from math import isfinite
 from pathlib import Path
 
+from core.models import TeamResult
 from core.normalization import DefaultNormalizer
 from core.rankland import normalize_srk_contest
 from core.school_aliases import load_school_aliases
 from scripts.generate_static_data import write_json_atomic
 
 ROOT = Path(__file__).resolve().parents[1]
+
+
+_TIME_UNITS_MS = {
+    **dict.fromkeys(("ms", "millisecond", "milliseconds"), 1),
+    **dict.fromkeys(("s", "sec", "second", "seconds"), 1000),
+    **dict.fromkeys(("min", "minute", "minutes"), 60_000),
+    **dict.fromkeys(("h", "hour", "hours"), 3_600_000),
+}
+
+
+def _submission_ms(time: list, context: str) -> float:
+    if not isinstance(time, list) or not 1 <= len(time) <= 2:
+        raise ValueError(f"{context}: invalid submission time {time!r}")
+    amount = time[0]
+    unit = str(time[1]).casefold() if len(time) == 2 else "min"
+    if (type(amount) not in (int, float) or not isfinite(amount) or amount < 0
+            or unit not in _TIME_UNITS_MS):
+        raise ValueError(f"{context}: invalid submission time {time!r}")
+    return amount * _TIME_UNITS_MS[unit]
+
+
+def _last_ac(team: TeamResult, row: dict, contest_id: str) -> float | None:
+    first_accepts = []
+    for index, status in enumerate(row.get("statuses") or []):
+        context = f"{contest_id}/{team.team_id}/statuses[{index}]"
+        if not isinstance(status, dict):
+            raise ValueError(f"{context}: invalid status")
+        if status.get("result") not in ("AC", "FB"):
+            continue
+        submissions = status.get("solutions") or []
+        if not isinstance(submissions, list) or not all(isinstance(s, dict) for s in submissions):
+            raise ValueError(f"{context}: invalid solutions")
+        accepted = [s.get("time") for s in submissions if s.get("result") in ("AC", "FB")]
+        if accepted and None not in accepted:
+            first_accepts.append(min(_submission_ms(t, context) for t in accepted))
+        elif status.get("time") is not None:
+            first_accepts.append(_submission_ms(status["time"], context))
+        else:
+            return None
+    return max(first_accepts) if len(first_accepts) == team.solved and first_accepts else None
+
+
+def _icpc_qualification_order(
+    teams: tuple[TeamResult, ...], rows: list, contest_id: str,
+) -> Iterator[TeamResult]:
+    official = sorted(
+        ((t, row) for t, row in zip(teams, rows, strict=True) if t.official),
+        key=lambda pair: (pair[0].rank, pair[0].team_id),
+    )
+    for rank, group in groupby(official, key=lambda pair: pair[0].rank):
+        tied = list(group)
+        if len(tied) == 1 or not tied[0][0].solved:
+            yield from (t for t, _ in tied)
+            continue
+        timed = [(_last_ac(t, row, contest_id), t) for t, row in tied]
+        if any(time is None for time, _ in timed):
+            yield from (t for t, _ in tied)
+            continue
+        timed.sort(key=lambda item: item[0])
+        next_rank = rank
+        for _, same_time in groupby(timed, key=lambda item: item[0]):
+            place = next_rank
+            for _, team in same_time:
+                yield replace(team, rank=place)
+                next_rank += 1
 
 
 def project_station(
@@ -21,9 +91,10 @@ def project_station(
     contest = normalize_srk_contest(
         payload, contest_uk=spec["id"], series="ccpc2026" if ccpcf else "icpc2026",
     )
-    official = [team for team in contest.teams if team.official]
+    official = (sorted((t for t in contest.teams if t.official), key=lambda t: (t.rank, t.team_id))
+                if ccpcf else _icpc_qualification_order(contest.teams, payload["rows"], spec["id"]))
     teams = []
-    for team in sorted(official, key=lambda t: (t.rank, t.team_id)):
+    for team in official:
         school_key = normalizer.school(team.school_name)
         members = sorted(normalizer.member(member) for member in team.members)
         if not members or len(members) > 3 or len(set(members)) != len(members):
@@ -49,8 +120,8 @@ def project_station(
         raise ValueError(f"{spec['id']}: duplicate team identity within station")
     return {
         **spec, "status": "finished", "date": contest.start_at.date().isoformat(),
-        "officialCount": len(official),
-        "effectiveCount": sum(team.solved > 0 for team in official),
+        "officialCount": len(teams),
+        "effectiveCount": sum(team["solved"] > 0 for team in teams),
         "teams": teams,
     }
 
@@ -76,6 +147,9 @@ def build_document(config: dict, input_dirs: list[Path], review: dict, aliases: 
                     }
                     for t in preview["teams"] if not t["excluded"]
                 }
+                if config.get("kind") != "ccpcf":
+                    station["officialCount"] = sum(not t["excluded"] for t in preview["teams"])
+                    station["source"] = preview["teamSource"]
             stations.append(station)
             continue
         if spec["id"] not in sources:

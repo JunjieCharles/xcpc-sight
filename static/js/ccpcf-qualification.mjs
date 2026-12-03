@@ -1,6 +1,6 @@
 // CCPCF awards school slots by best regional rank, independently of ICPC traversal.
-import { validateQualification } from "./qualification.mjs?v=20261203-114";
-import { buildPreviewPower, buildPreviewRanks, previewPowerDimensions, previewPowerMetricIds, sortPreviewTeams } from "./preview.mjs?v=20261203-114";
+import { validateQualification } from "./qualification.mjs?v=20261203-119";
+import { applyStationForecasts, forecastOutlooks as ccpcfOutlooks } from "./qualification-forecast.mjs?v=20261203-119";
 
 const compareText = (a, b) => a < b ? -1 : a > b ? 1 : 0;
 const compareGroup = (a, b) => a.bestRank - b.bestRank || compareText(a.key, b.key);
@@ -59,27 +59,6 @@ function groupSchools(stations) {
 function channelEntries(schools, index) {
   return [...schools.values()].map(groups => groups[index])
     .filter(group => group && Number.isFinite(group.bestRank)).sort(compareGroup);
-}
-
-function forecastTeams(station, preview, metric) {
-  const metricIds = preview.metricSources.map(s => s.id);
-  const power = metric === "power" ? buildPreviewPower(preview.teams, metricIds, previewPowerMetricIds(preview)) : null;
-  const ranks = power ? null : buildPreviewRanks(preview.teams, metricIds);
-  const official = sortPreviewTeams(preview.teams.filter(t => !t.excluded), metric, "desc", power);
-  const identities = station.previewIdentities;
-  if (!identities || Object.keys(identities).length !== official.length) throw new Error(`${station.id}: 前瞻身份名单不匹配`);
-  return official.map(team => {
-    const identity = identities[team.id];
-    const members = team.members.map(m => m.name);
-    if (!identity?.schoolKey || !Array.isArray(identity.memberKeys) || identity.memberKeys.length !== members.length
-      || !identity.memberKeys.every(k => typeof k === "string" && k.length) || new Set(identity.memberKeys).size !== members.length) {
-      throw new Error(`${station.id}/${team.id}: 缺少有效的前瞻选手身份`);
-    }
-    const row = ranks?.get(team.id);
-    const rank = power ? power.get(team.id).rank : row.ratings[metric] ?? row[metric] ?? null;
-    return { key: team.id, school: team.school, name: team.name, members, ...identity,
-      identityComplete: members.length === 3, rank, forecast: true };
-  });
 }
 
 // At most r-1 results can beat r. Each rival school needs 0, 1 or 2 distinct
@@ -142,20 +121,7 @@ export function buildCcpcfQualification(data, previews = null, metric = "power")
     .map(s => ({ ...s, entries: s.teams.filter(t => t.rank > 0) }));
   const schools = groupSchools(stations);
   const pendingCount = stations.filter(s => s.status === "pending").length;
-  const forecasts = new Map();
-  if (previews) for (const station of stations.filter(s => s.status === "pending" && s.previewId)) {
-    const preview = previews.find(p => p.id === station.previewId);
-    if (!preview) throw new Error(`${station.id}: 找不到前瞻 ${station.previewId}`);
-    forecasts.set(station, preview);
-  }
-  const dimensions = [...forecasts.values()].map(previewPowerDimensions);
-  const forecastMetrics = dimensions.length ? [{ id: "power", title: "综合战力" },
-    ...dimensions[0].filter(({ id }) => dimensions.every(options => options.some(option => option.id === id)))] : [];
-  const forecastMetric = forecastMetrics.find(option => option.id === metric);
-  for (const [station, preview] of forecasts) {
-    if (!forecastMetric) throw new RangeError(`未知的前瞻排名指标：${metric}`);
-    station.entries = forecastTeams(station, preview, metric);
-  }
+  const { forecasts, forecastMetrics, forecastMetric } = applyStationForecasts(stations, previews, metric);
   const projection = forecasts.size && forecasts.size === pendingCount
     ? groupSchools(stations.map(s => forecasts.has(s) ? { ...s, teams: s.entries } : s)) : null;
   const lastStation = pendingCount === 1 ? [...forecasts.keys()][0] : null;
@@ -253,8 +219,4 @@ export function buildCcpcfQualification(data, previews = null, metric = "power")
     maxRows: Math.max(...stations.map(s => s.entries.length), boundaryRow, 1), boundaryRow, hongkong: null };
 }
 
-export const ccpcfOutlooks = {
-  displaced: { legend: "按前瞻本队将被挤出", badge: "待定出线" },
-  safe: { legend: "任意顺序本队均出线", badge: "确定出线" },
-  uncertain: { legend: "按前瞻本队出线，仍有风险", badge: "待定出线" },
-};
+export { ccpcfOutlooks };

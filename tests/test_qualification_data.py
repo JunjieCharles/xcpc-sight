@@ -46,6 +46,38 @@ def test_partial_rosters_remain_distinct_and_stars_are_excluded():
     assert empty["officialCount"] == empty["effectiveCount"] == 0
 
 
+def test_icpc_last_ac_breaks_score_ties_and_keeps_equal_or_missing_times_tied():
+    payload = raw()
+    template = payload["rows"][0]
+    payload["rows"] = []
+    for name, millis in [("a", 10_002), ("b", 10_001), ("c", 10_001), ("star", 9999)]:
+        row = copy.deepcopy(template)
+        row["user"].update(id=name, name=name, official=name != "star",
+                           teamMembers=[{"name": name + str(i)} for i in range(3)])
+        row["statuses"] = [
+            {"result": "FB", "time": [0, "min"]},
+            {"result": "AC", "time": [10, "s"], "solutions": [
+                {"result": "WA", "time": [9, "s"]}, {"result": "AC", "time": [millis, "ms"]},
+                {"result": "AC", "time": [1, "min"]},
+            ]},
+        ]
+        payload["rows"].append(row)
+
+    def places(**options):
+        station = project_station({"id": "example"}, payload, DefaultNormalizer(), **options)
+        return [(t["name"], t["rank"]) for t in station["teams"]]
+
+    assert places() == [("b", 1), ("c", 1), ("a", 3)]
+    assert places(ccpcf=True) == [("a", 1), ("b", 1), ("c", 1)]
+    del payload["rows"][0]["statuses"][1]["solutions"]
+    assert places() == [("a", 1), ("b", 2), ("c", 2)]
+    del payload["rows"][0]["statuses"][1]["time"]
+    assert places() == [("a", 1), ("b", 1), ("c", 1)]
+    payload["rows"][0]["statuses"][1]["time"] = [10, "bogus"]
+    with pytest.raises(ValueError, match="example/a/statuses"):
+        places()
+
+
 def test_pinned_source_hash_failure_and_offline_build(tmp_path):
     payload = raw()
     binary = json.dumps(payload).encode()
@@ -80,6 +112,24 @@ def test_host_metadata_matches_config_and_survives_projection():
     projected = project_station(spec, raw(), DefaultNormalizer())
     assert projected["hostSchool"] == spec["hostSchool"]
     assert projected["hostSource"] == spec["hostSource"]
+
+
+def test_pending_icpc_size_uses_the_official_roster():
+    root = Path(__file__).resolve().parents[1]
+    config = json.loads((root / "config/qualification-2026-2027.json").read_text(encoding="utf-8"))
+    spec = next(s for s in config["stations"] if s["title"] == "上海")
+    preview_id = spec["previewId"]
+    preview = json.loads((root / f"static/data/previews/{preview_id}.json").read_text("utf-8"))
+    snapshot = json.loads((root / "static/data/qualification/2026-2027.json").read_text("utf-8"))
+    generated = build_document(
+        {**config, "stations": [spec]}, [], {"contests": []},
+        load_school_aliases(root / "config/school-aliases.json"), previews={preview_id: preview},
+    )["stations"][0]
+    assert generated == next(s for s in snapshot["stations"] if s["id"] == spec["id"])
+    assert generated["officialCount"] == 361
+    assert generated["source"] == preview["teamSource"]
+    assert "estimatedCount" not in generated
+    assert not generated["teams"]
 
 
 def test_ccpcf_projection_preserves_duplicate_unranked_records_for_member_merging():

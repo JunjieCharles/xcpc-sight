@@ -1,5 +1,13 @@
-// Pure qualification calculations. Unknown results are never filled with predicted teams.
-import { fetchJson, resolveDataUrl } from "./data.mjs?v=20261203-114";
+// Qualification uses official results; pending stations can also show a preview.
+import { fetchJson, resolveDataUrl } from "./data.mjs?v=20261203-119";
+import { applyStationForecasts, forecastOutlooks } from "./qualification-forecast.mjs?v=20261203-119";
+
+export const ecfForecastOutlooks = {
+  safe: forecastOutlooks.safe,
+  "school-risk": { legend: "仅可能被同校队伍挤出", badge: "待定出线" },
+  uncertain: forecastOutlooks.uncertain,
+  displaced: forecastOutlooks.displaced,
+};
 
 const check = (condition, path, message) => {
   if (!condition) throw new TypeError(`${path}: ${message}`);
@@ -30,12 +38,14 @@ export function validateQualification(data) {
     check(["mainland", "hongkong"].includes(station.region), path, "invalid region");
     check(["finished", "pending"].includes(station.status), path, "invalid status");
     check(Array.isArray(station.teams), path, "missing teams");
-    check(nonempty(station.source?.title) && /^https:\/\//.test(station.source?.url), path, "missing source");
+    const sourceUrl = station.source?.url;
+    check(nonempty(station.source?.title) && (/^https:\/\//.test(sourceUrl)
+      || /^\.\/sources\/[\w.-]+\.pdf$/.test(sourceUrl)), path, "missing source");
     if (station.hostSchool !== undefined || station.hostSource !== undefined) {
       check(nonempty(station.hostSchool) && /^https:\/\//.test(station.hostSource), path, "invalid host school/source");
     }
     if (station.status === "pending") {
-      check((ccpcf || integer(station.estimatedCount, 1)) && station.teams.length === 0, path, "pending requires estimate and no results");
+      check((ccpcf || integer(stationSize(station), 1)) && station.teams.length === 0, path, "pending requires size and no results");
       continue;
     }
     check(integer(station.officialCount) && station.officialCount === station.teams.length, path, "official count mismatch");
@@ -69,7 +79,7 @@ export async function loadQualification(entry, indexUrl, mode = "wf") {
 }
 
 export function stationSize(station) {
-  return station.status === "finished" ? station.effectiveCount : station.estimatedCount;
+  return station.status === "finished" ? station.effectiveCount : station.officialCount ?? station.estimatedCount;
 }
 
 // A skipped roster never contributes its other members to later comparisons.
@@ -137,7 +147,77 @@ export function scanQualification(stations, mode, quota, cap, reservePending = f
   return { selected, schools, visited, frontier, used, reserved: used - selected.size };
 }
 
-export function buildQualification(data, mode) {
+function lastTiedRow(entries, row) {
+  while (row + 1 < entries.length && entries[row + 1].rank === entries[row].rank) row++;
+  return row;
+}
+
+// An earlier directly overlapping admission already qualifies the target team.
+// Bound the slots that could fill before this result without such an admission.
+function retainedEcfOutlook(stations, forecasts, cell, quota, cap) {
+  const { team, row, column } = cell;
+  if (!team.identityComplete) return "uncertain";
+  const latestRow = lastTiedRow(stations[column].entries, row);
+  const knownBySchool = new Map();
+  let placesBefore = 0;
+  let possibleTeams = 0;
+  let schoolRivals = 0;
+  const rival = other => other.schoolKey === team.schoolKey && !sameIcpcTeam(team, other);
+  for (const [i, station] of stations.entries()) {
+    const before = Math.min(latestRow + Number(i < column), stationSize(station));
+    if (before === 0) continue;
+    placesBefore += before;
+    if (station.status === "finished") {
+      // Any member of a tie crossing this station's prefix can occupy its last slot.
+      const end = lastTiedRow(station.entries, before - 1);
+      for (const entry of station.entries.slice(0, end + 1)) {
+        if (sameIcpcTeam(team, entry)) continue;
+        if (!knownBySchool.has(entry.schoolKey)) knownBySchool.set(entry.schoolKey, new Set());
+        const seen = knownBySchool.get(entry.schoolKey);
+        if (seen.has(entry.key) || seen.size >= cap) continue;
+        seen.add(entry.key);
+        possibleTeams++;
+        if (entry.schoolKey === team.schoolKey) schoolRivals++;
+      }
+    } else {
+      possibleTeams += before;
+      schoolRivals += forecasts.has(station) ? Math.min(before, station.entries.filter(rival).length) : before;
+    }
+    if (Math.min(placesBefore, possibleTeams) >= quota) return "uncertain";
+  }
+  return schoolRivals >= cap ? "school-risk" : "safe";
+}
+
+function applyEcfProjection(stations, forecasts, cells, current, quota, cap) {
+  // Keep each display position, including ties. Unranked teams supply no result.
+  const projectedStations = stations.map(s => forecasts.has(s) ? {
+    ...s, status: "finished", entries: s.entries.map(t => t.rank === null ? null
+      : { ...t, key: JSON.stringify([s.id, t.key]) }),
+  } : s);
+  const projection = scanQualification(projectedStations, "ecf", quota, cap);
+  const retained = [...projection.selected.values()];
+  for (const entry of retained) {
+    if (entry.team.forecast) cells.get(entry.position).forecastSlot = entry.schoolRank;
+  }
+  for (const { team, position } of current.selected.values()) {
+    const cell = cells.get(position);
+    if (projection.visited.get(position)?.reason === "selected") {
+      cell.ecfOutlook = retainedEcfOutlook(stations, forecasts, cell, quota, cap);
+      continue;
+    }
+    // Compare with retained rosters even if the original position is past the
+    // new cutoff. A skipped roster must never connect two other rosters.
+    const other = retained.find(entry => sameIcpcTeam(team, entry.team));
+    if (other) {
+      cell.ecfOutlook = "duplicate";
+      cell.countedAt = stations[other.column].title;
+    } else {
+      cell.ecfOutlook = "displaced";
+    }
+  }
+}
+
+export function buildQualification(data, mode, previews = null, metric = "power") {
   check(["wf", "ecf"].includes(mode), "mode", "expected wf or ecf");
   validateQualification(data);
   const stations = orderedStations(data, mode);
@@ -145,6 +225,7 @@ export function buildQualification(data, mode) {
   const cap = mode === "wf" ? 1 : data.ecfSchoolCap;
   const current = scanQualification(stations, mode, quota, cap);
   const conservative = scanQualification(stations, mode, quota, cap, true);
+  const { forecasts, forecastMetrics } = applyStationForecasts(stations, mode === "ecf" ? previews : null, metric);
   const pendingCount = stations.filter(s => s.status === "pending").length;
   const safe = new Set();
   const cells = new Map();
@@ -159,6 +240,8 @@ export function buildQualification(data, mode) {
       const position = row * stations.length + column;
       if (station.status === "pending") {
         if (row < stationSize(station)) unknownBefore++;
+        const team = station.entries[row];
+        if (team) cells.set(position, { team, row, column, position, role: "forecast" });
         continue;
       }
       const team = station.entries[row];
@@ -235,7 +318,8 @@ export function buildQualification(data, mode) {
   for (const cell of cells.values()) {
     if (cell.role === "candidate") cell.certainty = safe.has(cell.team.schoolKey) ? "safe" : "risk";
   }
-  return { mode, stations, quota, cap, current, conservative, cells, safe, pendingCount, maxRows,
+  if (forecasts.size) applyEcfProjection(stations, forecasts, cells, current, quota, cap);
+  return { mode, stations, quota, cap, current, conservative, cells, safe, pendingCount, maxRows, forecastMetrics,
     hongkong: mode === "ecf" ? data.stations.find(s => s.region === "hongkong") ?? null : null,
     boundaryRow: Math.floor(current.frontier / stations.length) + 1 };
 }
@@ -256,6 +340,11 @@ export function qualificationDuplicateLabel(mode) {
 }
 
 export function cellPresentation(cell, mode = "ecf") {
+  if (ecfForecastOutlooks[cell.ecfOutlook]) {
+    const { badge, legend } = ecfForecastOutlooks[cell.ecfOutlook];
+    return { className: cell.ecfOutlook, label: badge, detail: legend };
+  }
+  if (cell.ecfOutlook === "duplicate") return { className: "duplicate", label: `已在${cell.countedAt}计入`, detail: `按当前指标，同校成员重叠的队伍预计在${cell.countedAt}站取得名额。` };
   if (cell.role === "candidate") return { className: "candidate", label: "可选队伍", detail: cell.certainty === "safe" ? "本校确定有名额" : "本校名额仍待定" };
   if (cell.role === "selected") return cell.certainty === "safe"
     ? { className: "safe", label: "确定出线", detail: "当前出线位置" }
