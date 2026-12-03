@@ -13,6 +13,7 @@ from typing import Any
 
 from core import DataValidationError, DefaultNormalizer, load_school_aliases
 from rating import normalized_lse_rating
+from scripts.preview_roster import fixed_medal_quotas
 
 SERIES_ID = "2026-2027"
 SERIES_TITLE = "2026–2027 ICPC + CCPC"
@@ -551,6 +552,8 @@ def build_document(args: argparse.Namespace) -> dict[str, object]:
         },
         "teams": teams,
     }
+    if quotas := fixed_medal_quotas(args.preview_id):
+        document["medalQuotas"] = quotas
     if args.current_series:
         from scripts.preview_medals import add_current_medals
 

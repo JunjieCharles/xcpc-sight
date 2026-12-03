@@ -5,7 +5,7 @@ from pathlib import Path
 from core import DefaultNormalizer
 from scripts.generate_preview_data import RegisteredTeam
 from scripts.generate_regional_cutoffs import build_summary, calculate_cutoffs
-from scripts.preview_roster import ONLINE_CONTEST_IDS
+from scripts.preview_roster import ONLINE_CONTEST_IDS, fixed_medal_quotas
 
 
 def test_cutoffs_official_quotas_school_third_missing_and_input_unchanged():
@@ -49,6 +49,9 @@ def test_summary_matches_aliases_reorganized_members_and_ignores_stars():
 def test_python_cutoffs_match_existing_published_preview_results():
     root = Path(__file__).resolve().parents[1] / "static/data/previews"
     for name, expected in [("icpc-2026-xian", [11, 117, 288, 658]),
-                           ("ccpc-2026-changchun", [10, 84, 252, 576])]:
-        teams = json.loads((root / f"{name}.json").read_text(encoding="utf-8"))["teams"]
-        assert list(calculate_cutoffs(teams)[0].values()) == expected
+                           ("ccpc-2026-changchun", [10, 84, 252, 576]),
+                           ("icpc-2026-shanghai", [9, 67, 338, 656])]:
+        preview = json.loads((root / f"{name}.json").read_text(encoding="utf-8"))
+        assert preview.get("medalQuotas") == fixed_medal_quotas(name)
+        cutoffs, _ = calculate_cutoffs(preview["teams"], preview.get("medalQuotas"))
+        assert list(cutoffs.values()) == expected

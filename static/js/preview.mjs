@@ -1,4 +1,4 @@
-import { fetchJson, resolveDataUrl } from "./data.mjs?v=20261122-113";
+import { fetchJson, resolveDataUrl } from "./data.mjs?v=20261203-114";
 
 const SCHEMA_VERSION = 1;
 const validatedPreviews = new WeakSet();
@@ -142,9 +142,16 @@ function validateMedals(medals, path) {
   for (const medal of ["gold", "silver", "bronze"]) integer(medals[medal], `${path}.${medal}`, 0);
 }
 
+function validateMedalQuotas(quotas, path) {
+  if (quotas === undefined) return;
+  object(quotas, path);
+  for (const medal of ["gold", "silver", "bronze"]) integer(quotas[medal], `${path}.${medal}`, 1);
+}
+
 export function validatePreview(document) {
   object(document, "preview");
   if (validatedPreviews.has(document)) return document;
+  validateMedalQuotas(document.medalQuotas, "preview.medalQuotas");
   integer(document.schemaVersion, "preview.schemaVersion", 1);
   if (document.schemaVersion !== SCHEMA_VERSION) fail("preview.schemaVersion", `unsupported version ${document.schemaVersion}`);
   if (document.contestStage !== undefined && !["preliminary", "regional"].includes(document.contestStage)) {
@@ -340,6 +347,13 @@ export function previewOfficialTeamCount(preview) {
     : preview.teams.filter(team => !team.excluded).length;
 }
 
+export function previewMedalEnds(teamCount, quotas) {
+  const gold = quotas?.gold ?? Math.ceil(teamCount / 10);
+  const silver = gold + (quotas?.silver ?? Math.ceil(teamCount * 2 / 10));
+  const bronze = silver + (quotas?.bronze ?? Math.ceil(teamCount * 3 / 10));
+  return { gold, silver, bronze };
+}
+
 export function buildPreviewCutoffs(preview) {
   const teams = preview.teams.filter(team => !team.excluded)
     .sort((a, b) => -compareOnlineRanks(a.onlineRanks, b.onlineRanks));
@@ -353,10 +367,7 @@ export function buildPreviewCutoffs(preview) {
     const ranks = (team?.onlineRanks ?? []).filter(rank => rank !== null);
     return ranks.length ? Math.min(...ranks) : null;
   };
-  const n = teams.length;
-  const gold = Math.ceil(n / 10);
-  const silver = gold + Math.ceil(n * 2 / 10);
-  const bronze = silver + Math.ceil(n * 3 / 10);
+  const { gold, silver, bronze } = previewMedalEnds(teams.length, preview.medalQuotas);
   return {
     cup: best(schoolTeams[2]), gold: best(teams[gold - 1]),
     silver: best(teams[silver - 1]), bronze: best(teams[bronze - 1]),
@@ -653,6 +664,7 @@ export function validateRegionalCutoffs(document, seriesId) {
     if (ids.has(contest.id)) fail(path, "duplicate contest ID");
     ids.add(contest.id);
     object(contest.cutoffs, `${path}.cutoffs`);
+    validateMedalQuotas(contest.medalQuotas, `${path}.medalQuotas`);
     for (const key of ["cup", "gold", "silver", "bronze"]) {
       if (contest.cutoffs[key] !== null) integer(contest.cutoffs[key], `${path}.cutoffs.${key}`, 1);
     }

@@ -1,6 +1,6 @@
-import { fetchJson, resolveDataUrl } from "./data.mjs?v=20261122-113";
+import { fetchJson, resolveDataUrl } from "./data.mjs?v=20261203-114";
 import { buildPreviewPower, buildPreviewRanks, previewPowerMetricIds, compareOnlineRanks,
-  sortPreviewTeams, searchPreviewTeams } from "./preview.mjs?v=20261122-113";
+  sortPreviewTeams, searchPreviewTeams } from "./preview.mjs?v=20261203-114";
 
 const validated = new WeakMap();
 const analyses = new WeakMap();

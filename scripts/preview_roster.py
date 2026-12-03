@@ -12,6 +12,13 @@ ONLINE_CONTEST_IDS = (
 ONLINE_LABELS = ("ICPC1", "ICPC2", "CCPC")
 
 
+def fixed_medal_quotas(contest_id: str) -> dict[str, int] | None:
+    if contest_id == "icpc-2026-shanghai":
+        # Shanghai participant manual, page 10. The top three are included in gold.
+        return {"gold": 36, "silver": 72, "bronze": 108}
+    return None
+
+
 def parse_roster_rows(rows):
     """Read only identity columns; ignore every supplied score and rank."""
     from scripts.generate_preview_data import RegisteredTeam

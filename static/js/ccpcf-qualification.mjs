@@ -1,6 +1,6 @@
 // CCPCF awards school slots by best regional rank, independently of ICPC traversal.
-import { validateQualification } from "./qualification.mjs?v=20261122-113";
-import { buildPreviewPower, buildPreviewRanks, previewPowerDimensions, previewPowerMetricIds, sortPreviewTeams } from "./preview.mjs?v=20261122-113";
+import { validateQualification } from "./qualification.mjs?v=20261203-114";
+import { buildPreviewPower, buildPreviewRanks, previewPowerDimensions, previewPowerMetricIds, sortPreviewTeams } from "./preview.mjs?v=20261203-114";
 
 const compareText = (a, b) => a < b ? -1 : a > b ? 1 : 0;
 const compareGroup = (a, b) => a.bestRank - b.bestRank || compareText(a.key, b.key);

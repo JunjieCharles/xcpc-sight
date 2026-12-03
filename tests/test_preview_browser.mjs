@@ -121,7 +121,8 @@ test('preview navigation: desktop/mobile, dates, hosts, public rows, switching a
           ['2026-11-08', '南京航空航天大学'], ['2026-11-08', '乐山师范学院'],
           ['2026-11-15', '东北大学'], ['2026-11-15', '长江大学'], ['2026-11-22', '厦门大学'], ['2026-12-06', '上海大学']]);
       const shanghai = 'tr[data-preview-id="icpc-2026-shanghai"]';
-      assert.deepEqual(await evaluate(`Array.from(document.querySelectorAll('${shanghai} .preview-cutoff-value'), el => el.textContent)`), ['9', '69', '348', '664']);
+      assert.deepEqual(await evaluate(`Array.from(document.querySelectorAll('${shanghai} .preview-cutoff-value'), el => el.textContent)`), ['9', '67', '338', '656']);
+      assert.match(await evaluate(`document.querySelector('.preview-cutoff-note').textContent`), /ICPC 上海按手册取 36 金、72 银、108 铜/);
       await evaluate(`document.querySelector('${shanghai} th').click()`);
       await waitFor(current('icpc-2026-shanghai'));
       await waitFor(`document.querySelector('#preview-team-source a')?.getAttribute('href') === './sources/icpc-2026-shanghai-manual.pdf'`);

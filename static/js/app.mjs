@@ -8,7 +8,7 @@ import {
   readQueryState,
   searchCompetitors,
   writeQueryState,
-} from "./data.mjs?v=20261122-113";
+} from "./data.mjs?v=20261203-114";
 import {
   buildDifficultyCurves,
   createProblemRatingStore,
@@ -19,10 +19,11 @@ import {
   readProblemRatingQuery,
   sortProblemRows,
   writeProblemRatingQuery,
-} from "./problem-rating.mjs?v=20261122-113";
+} from "./problem-rating.mjs?v=20261203-114";
 import {
   achievementDisplayParts,
   buildPreviewCutoffs,
+  previewMedalEnds,
   previewOfficialTeamCount,
   previewNavigationGroups,
   previewContestDate,
@@ -41,14 +42,14 @@ import {
   searchPreviewTeams,
   sortPreviewTeams,
   writePreviewQuery,
-} from "./preview.mjs?v=20261122-113";
+} from "./preview.mjs?v=20261203-114";
 
 import {
   createReviewStore, buildReviewAnalysis, reviewMetrics, sortReviewContests, selectReviewRows, readReviewQuery, writeReviewQuery,
-} from "./review.mjs?v=20261122-113";
+} from "./review.mjs?v=20261203-114";
 
-import { loadQualification } from "./qualification.mjs?v=20261122-113";
-import { renderQualification } from "./qualification-view.mjs?v=20261122-113";
+import { loadQualification } from "./qualification.mjs?v=20261203-114";
+import { renderQualification } from "./qualification-view.mjs?v=20261203-114";
 
 const ROW_HEIGHT = 44;
 const OVERSCAN = 8;
@@ -842,14 +843,11 @@ function previewColumnSources(sources) {
   return ordered;
 }
 
-function previewRankMedalClass(metric, rank, teamCount, excluded = false, stage = "preliminary", powerMetrics = []) {
+function previewRankMedalClass(metric, rank, teamCount, excluded, stage, powerMetrics, ends) {
   if (stage !== "regional" || excluded || (metric !== "power" && !powerMetrics.includes(metric))
     || !Number.isInteger(rank) || rank < 1 || rank > teamCount) return "";
-  const goldEnd = Math.ceil(teamCount / 10);
-  const silverEnd = goldEnd + Math.ceil(teamCount * 2 / 10);
-  const bronzeEnd = silverEnd + Math.ceil(teamCount * 3 / 10);
-  const medal = rank <= goldEnd ? "gold" : rank <= silverEnd ? "silver"
-    : rank <= bronzeEnd ? "bronze" : null;
+  const medal = rank <= ends.gold ? "gold" : rank <= ends.silver ? "silver"
+    : rank <= ends.bronze ? "bronze" : null;
   return medal ? ` preview-medal-${medal}` : "";
 }
 
@@ -868,6 +866,8 @@ function renderPreviewRows() {
   const onlineOnly = state.preview.onlineRanksOnly === true;
   const columns = onlineOnly ? 4 : state.preview.metricSources.length + 5 + (state.preview.onlineContests ? 1 : 0);
   const teamCount = state.preview.teams.filter(team => !team.excluded).length;
+  const ends = previewMedalEnds(teamCount, state.preview.medalQuotas);
+  const powerMetrics = previewPowerMetricIds(state.preview);
   renderVirtualRows({
     container: elements.previewScroll,
     body: elements.previewBody,
@@ -920,12 +920,12 @@ function renderPreviewRows() {
         title: memberNames,
       }, memberChildren));
       if (!onlineOnly) row.append(node("td", { className: "preview-metric-cell preview-power-cell"
-        + previewRankMedalClass("power", state.previewPower.get(team.id).rank, teamCount, team.excluded, state.preview.contestStage, previewPowerMetricIds(state.preview)) }, [
+        + previewRankMedalClass("power", state.previewPower.get(team.id).rank, teamCount, team.excluded, state.preview.contestStage, powerMetrics, ends) }, [
         previewPowerControl(team),
       ]));
       if (state.preview.onlineContests) {
         row.append(node("td", { className: "preview-metric-cell preview-online-ranks"
-          + previewRankMedalClass("onlineRanks", state.previewRanks.get(team.id).onlineRanks, teamCount, team.excluded, state.preview.contestStage, previewPowerMetricIds(state.preview)) }, [
+          + previewRankMedalClass("onlineRanks", state.previewRanks.get(team.id).onlineRanks, teamCount, team.excluded, state.preview.contestStage, powerMetrics, ends) }, [
           previewValueControl(team, team.onlineRanks, state.previewRanks.get(team.id).onlineRanks,
             member => member.onlineRanks, previewOnlineRankNode),
         ]));
@@ -935,7 +935,7 @@ function renderPreviewRows() {
         const rank = state.previewRanks.get(team.id).ratings[source.id];
         row.append(node("td", {
           className: `preview-metric-cell${value === null ? " preview-missing" : ""}`
-            + previewRankMedalClass(source.id, rank, teamCount, team.excluded, state.preview.contestStage, previewPowerMetricIds(state.preview)),
+            + previewRankMedalClass(source.id, rank, teamCount, team.excluded, state.preview.contestStage, powerMetrics, ends),
         }, [previewValueControl(
           team,
           value,
@@ -1121,9 +1121,13 @@ function renderPreviewNavigation() {
       ]);
     })),
   ]);
+  const fixedQuotaNotes = groups.regional.filter(p => p.medalQuotas).map(p => {
+    const { gold, silver, bronze } = p.medalQuotas;
+    return `${previewShortTitle(p)}按手册取 ${gold} 金、${silver} 银、${bronze} 铜。`;
+  });
   elements.previewRegionalNavigation.replaceChildren(table,
     node("p", { className: "preview-cutoff-note",
-      text: "取三场网络赛最好名次；捧杯取校排第 3，金银铜按正式队伍 10% / 20% / 30% 分档。仅供前瞻参考。" }));
+      text: `取三场网络赛最好名次，捧杯线取校排第 3。金银铜默认按正式队数的 10% / 20% / 30% 逐档向上取整。${fixedQuotaNotes.join("")}仅供前瞻参考。` }));
 }
 
 function selectLatestContest(contests, requestedId, timeKey) {

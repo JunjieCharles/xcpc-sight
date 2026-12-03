@@ -7,10 +7,15 @@ import json
 from pathlib import Path
 
 from scripts.generate_preview_data import load_normalizer
-from scripts.preview_roster import attach_online_ranks, online_rank_index, parse_roster_rows
+from scripts.preview_roster import (
+    attach_online_ranks,
+    fixed_medal_quotas,
+    online_rank_index,
+    parse_roster_rows,
+)
 
 
-def calculate_cutoffs(teams):
+def calculate_cutoffs(teams, medal_quotas=None):
     official = [team for team in teams if not team.get("excluded", False)]
     ordered = sorted(official, key=lambda t: sorted(
         rank if rank is not None else float("inf") for rank in t["onlineRanks"]
@@ -19,9 +24,11 @@ def calculate_cutoffs(teams):
     for team in ordered:
         schools.setdefault(team["school"], team)
     n = len(official)
-    gold = (n + 9) // 10
-    silver = gold + (2 * n + 9) // 10
-    bronze = silver + (3 * n + 9) // 10
+    quotas = medal_quotas or {"gold": (n + 9) // 10, "silver": (2 * n + 9) // 10,
+                              "bronze": (3 * n + 9) // 10}
+    gold = quotas["gold"]
+    silver = gold + quotas["silver"]
+    bronze = silver + quotas["bronze"]
     boundaries = {}
     for name, rows, position in [("cup", list(schools.values()), 3),
                                  ("gold", ordered, gold), ("silver", ordered, silver),
@@ -41,7 +48,8 @@ def build_summary(registered, series, normalizer, *, contest_id, title, sort_at,
     if len(identities) != len(teams):
         raise ValueError("roster: duplicate team identity")
     attach_online_ranks(teams, online_rank_index(series, normalizer, sort_at), normalizer)
-    cutoffs, boundaries = calculate_cutoffs(teams)
+    quotas = fixed_medal_quotas(contest_id)
+    cutoffs, boundaries = calculate_cutoffs(teams, quotas)
     official = [t for t in teams if not t["excluded"]]
     summary = {
         "id": contest_id, "title": title, "contestStage": "regional", "sortAt": sort_at,
@@ -51,6 +59,8 @@ def build_summary(registered, series, normalizer, *, contest_id, title, sort_at,
         "matchedOfficialTeamCount": sum(any(r is not None for r in t["onlineRanks"])
                                         for t in official),
     }
+    if quotas:
+        summary["medalQuotas"] = quotas
     return summary, {"teams": teams, "boundaries": boundaries}
 
 

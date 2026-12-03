@@ -4,7 +4,7 @@ import test from 'node:test';
 import { runInNewContext } from 'node:vm';
 import {
   createPreviewStore, validateRegionalCutoffs, buildPreviewCutoffs, previewContestDate, previewOrganization, previewNavigationGroups, compareOnlineRanks, buildPreviewPower, buildPreviewRanks, buildPreviewSchoolRanks,
-  sortPreviewTeams, validatePreview, previewPowerMetricIds, searchPreviewTeams, formatPreviewTime,
+  sortPreviewTeams, validatePreview, previewMedalEnds, previewPowerMetricIds, searchPreviewTeams, formatPreviewTime,
 } from '../static/js/preview.mjs';
 
 function team(id, ranks, extra = {}) {
@@ -402,10 +402,16 @@ test('online schema rejects malformed ranks, wrong aggregation and invalid power
 
 test('preview medal colors use independently rounded quotas and global competition ranks', async () => {
   const source = await readFile(new URL('../static/js/app.mjs', import.meta.url), 'utf8');
-  const classify = runInNewContext(
+  const classifyWithEnds = runInNewContext(
     source.match(/function previewRankMedalClass\([^]*?\n\}/)[0] + '\npreviewRankMedalClass',
   );
+  const classify = (metric, rank, count, excluded, stage, metrics = [], quotas) =>
+    classifyWithEnds(metric, rank, count, excluded, stage, metrics, previewMedalEnds(count, quotas));
   const color = (metric, rank, count, excluded = false) => classify(metric, rank, count, excluded, 'regional', ['onlineRanks', 'xcpcrating', 'xcpcElo', 'currentSeason', 'previousSeason']);
+  const fixed = { gold: 36, silver: 72, bronze: 108 };
+  for (const [rank, medal] of [[36, 'gold'], [37, 'silver'], [108, 'silver'], [109, 'bronze'], [216, 'bronze'], [217, null]]) {
+    assert.equal(classify('power', rank, 361, false, 'regional', [], fixed), medal ? ' preview-medal-' + medal : '');
+  }
   for (const metric of ['power', 'onlineRanks', 'xcpcrating', 'xcpcElo', 'currentSeason', 'previousSeason']) {
     for (const [rank, expected] of [[1, 'gold'], [41, 'gold'], [42, 'silver'], [122, 'silver'], [123, 'bronze'], [243, 'bronze'], [244, null], [403, null]]) {
       assert.equal(color(metric, rank, 403), expected ? ' preview-medal-' + expected : '');
@@ -425,7 +431,7 @@ test('preview medal colors use independently rounded quotas and global competiti
   assert.match(source, /state\.preview\.teams\.filter\(team => !team\.excluded\)\.length/);
   assert.match(source, /previewRankMedalClass\("power", state\.previewPower\.get\(team\.id\)\.rank/);
   assert.match(source, /previewRankMedalClass\("onlineRanks", state\.previewRanks\.get\(team\.id\)\.onlineRanks/);
-  assert.match(source, /previewRankMedalClass\(source\.id, rank, teamCount, team\.excluded, state\.preview\.contestStage, previewPowerMetricIds\(state\.preview\)\)/);
+  assert.match(source, /previewRankMedalClass\(source\.id, rank, teamCount, team\.excluded, state\.preview\.contestStage, powerMetrics, ends\)/);
   for (const stage of [undefined, 'preliminary']) {
     for (const metric of ['power', 'onlineRanks', 'xcpcrating', 'xcpcElo', 'currentSeason', 'previousSeason']) {
       for (const rank of [1, 42, 123]) assert.equal(classify(metric, rank, 403, false, stage), '');
@@ -551,7 +557,10 @@ test('summary-only stations validate, load independently, and yield to full prev
     new URL('../static/data/previews/icpc-2026-shanghai.json', import.meta.url), 'utf8')));
   assert.equal(shanghai.sources.rosterUrl, fullShanghai.teamSource.url);
   assert.deepEqual([shanghai.teamCount, shanghai.officialTeamCount, shanghai.excludedTeamCount, shanghai.matchedOfficialTeamCount], [390, 361, 29, 346]);
-  assert.deepEqual(shanghai.cutoffs, { cup: 9, gold: 69, silver: 348, bronze: 664 });
+  assert.deepEqual(shanghai.medalQuotas, { gold: 36, silver: 72, bronze: 108 });
+  assert.deepEqual(fullShanghai.medalQuotas, shanghai.medalQuotas);
+  assert.throws(() => validatePreview({ ...fullShanghai, medalQuotas: { gold: 36 } }), /medalQuotas/);
+  assert.deepEqual(shanghai.cutoffs, { cup: 9, gold: 67, silver: 338, bronze: 656 });
   assert.deepEqual(buildPreviewCutoffs(fullShanghai), shanghai.cutoffs);
   assert.deepEqual(previewPowerMetricIds(fullShanghai), ['xcpcrating', 'xcpcElo', 'currentSeason', 'onlineRanks']);
   assert.equal(previewNavigationGroups([{ ...chengdu, teams: [] }], chengdu.id, document.contests).regional[0].summaryOnly, undefined);
