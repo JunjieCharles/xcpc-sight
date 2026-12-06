@@ -317,7 +317,7 @@ async function xian() {
   return JSON.parse(await readFile(new URL('../static/data/previews/icpc-2026-xian.json', import.meta.url), 'utf8'));
 }
 
-test('Changchun is a public regional preview with the complete roster and five power dimensions', async () => {
+test('Changchun is a public regional preview with the complete roster and four power dimensions', async () => {
   const preview = validatePreview(JSON.parse(await readFile(new URL('../static/data/previews/ccpc-2026-changchun.json', import.meta.url), 'utf8')));
   assert.equal(preview.teams.length, 336);
   assert.equal(new Set(preview.teams.map(t => t.school)).size, 209);
@@ -334,7 +334,7 @@ test('Changchun is a public regional preview with the complete roster and five p
   assert.equal(preview.teams.find(t => t.school === '长春工业大学' && t.name === '力拔山兮').excluded, false);
   assert.equal(preview.teams.find(t => t.school === '湖南农业大学' && t.name === '零罚时').excluded, false);
   assert.equal(preview.teams.find(t => t.school === '琼台师范学院' && t.name === '贪得吴彦组').excluded, true);
-  assert.deepEqual(previewPowerMetricIds(preview), ['xcpcrating', 'xcpcElo', 'previousSeason', 'currentSeason', 'onlineRanks']);
+  assert.deepEqual(previewPowerMetricIds(preview), ['xcpcrating', 'xcpcElo', 'currentSeason', 'onlineRanks']);
   const power = buildPreviewPower(preview.teams, undefined, preview.powerMetrics);
   assert.equal(power.size, 336);
   const ranks = buildPreviewRanks(preview.teams, preview.metricSources.map(s => s.id));
@@ -368,7 +368,7 @@ test('contest time visibility validates booleans and resets on contest switches'
   }
 });
 
-test('Xian publication contains only roster identities and independently calculated five-dimensional power', async () => {
+test('Xian publication contains only roster identities and four-dimensional power', async () => {
   const preview = validatePreview(await xian());
   assert.equal(preview.teams.length, 418);
   const official = preview.teams.filter(t => !t.excluded);
@@ -377,9 +377,9 @@ test('Xian publication contains only roster identities and independently calcula
   assert.equal(preview.teams.flatMap(t => t.members).length, 1253);
   assert.equal(official.flatMap(t => t.members).length, 1208);
   assert.deepEqual(preview.onlineContests.map(c => c.title), ['ICPC1', 'ICPC2', 'CCPC']);
-  assert.deepEqual(previewPowerMetricIds(preview), ['xcpcrating', 'xcpcElo', 'previousSeason', 'currentSeason', 'onlineRanks']);
+  assert.deepEqual(previewPowerMetricIds(preview), ['xcpcrating', 'xcpcElo', 'currentSeason', 'onlineRanks']);
   const power = buildPreviewPower(preview.teams, undefined, preview.powerMetrics);
-  assert.ok([...power.values()].every(p => p.counts.length === 5));
+  assert.ok([...power.values()].every(p => p.counts.length === 4));
   const first = preview.teams.find(t => t.name === '遥不可及' && t.school === '清华大学');
   assert.deepEqual(first.onlineRanks, [2, 28, 20]);
   for (const source of preview.metricSources) assert.ok(Date.parse(preview.sourceSnapshots[source.id]) < Date.parse(preview.sortAt));

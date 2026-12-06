@@ -443,7 +443,7 @@ test("regional reviews preserve preview power and compare only its constituent m
     const power = buildPreviewPower(p.teams, p.metricSources.map(m => m.id), previewPowerMetricIds(p));
     assert.deepEqual(reviewMetrics(p).map(m => m.id), Object.keys(expected[c.id]));
     assert.deepEqual(new Set(reviewMetrics(p).map(m => m.id)), new Set(["power", ...p.powerMetrics]));
-    for (const omitted of ["cpcfinder", "medals"]) assert.throws(() => buildReviewAnalysis(p, c, omitted), /Unknown review metric/);
+    for (const omitted of ["previousSeason", "cpcfinder", "medals"]) assert.throws(() => buildReviewAnalysis(p, c, omitted), /Unknown review metric/);
     for (const metric of reviewMetrics(p).map(m => m.id)) {
       const a = buildReviewAnalysis(p, c, metric);
       const [count, rho, medals] = expected[c.id][metric];
