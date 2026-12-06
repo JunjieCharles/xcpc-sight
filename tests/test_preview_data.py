@@ -417,6 +417,40 @@ def test_shanghai_manual_identities_and_precontest_sources() -> None:
     assert preview["medalSources"]["addedContestIds"] == []
 
 
+def test_nanchang_provisional_roster_and_online_ranks() -> None:
+    from scripts.preview_roster import online_rank_index
+
+    static = Path(__file__).resolve().parents[1] / "static"
+    roster = generator.load_json(static / "data/rosters/icpc-2026-nanchang.json")
+    preview = generator.load_json(static / "data/previews/icpc-2026-nanchang.json")
+    source = roster["source"]
+    assert source["url"] == preview["teamSource"]["url"]
+    assert hashlib.sha256((static / source["url"]).read_bytes()).hexdigest() == source["sha256"]
+    rows = roster["teams"]
+    assert rows == [
+        dict(school=t["school"], name=t["name"], excluded=t["excluded"],
+             members=[m["name"] for m in t["members"]]) for t in preview["teams"]
+    ]
+    assert rows[1]["members"][-1] == "Naranbat Munkh-erdene"
+    assert rows[15]["excluded"] and rows[15]["name"] == "🤯📃😡🖥️🐷🍔"
+    assert not rows[20]["excluded"] and "3519*2" in rows[20]["name"]
+    assert rows[323]["members"] == ["林川翔"]
+    assert preview["matchingSummary"] == {"members": 1249}
+    assert preview["onlineRanksOnly"] and preview["metricSources"] == []
+    normalizer = generator.load_normalizer(static.parent / "config/school-aliases.json")
+    series = generator.load_json(static / "data/series/2026-2027.json")
+    index = online_rank_index(series, normalizer, preview["sortAt"])
+    for team in preview["teams"]:
+        assert team["ratings"] == {}
+        for member in team["members"]:
+            key = (normalizer.school(team["school"]), normalizer.member(member["name"]))
+            assert member["onlineRanks"] == index.get(key, [None, None, None])
+            assert member["ratings"] == {}
+        for slot, rank in enumerate(team["onlineRanks"]):
+            ranks = [member["onlineRanks"][slot] for member in team["members"]]
+            assert rank == min((r for r in ranks if r is not None), default=None)
+
+
 def test_default_publication_includes_all_preview_snapshots() -> None:
     from scripts.generate_static_data import preview_specs
 
@@ -425,10 +459,10 @@ def test_default_publication_includes_all_preview_snapshots() -> None:
         "icpc-2026-preliminary-1", "icpc-2026-preliminary-2", "ccpc-2026-preliminary",
         "icpc-2026-xian", "ccpc-2026-changchun", "icpc-2026-chengdu", "icpc-2026-wuhan",
         "ccpc-2026-leshan", "icpc-2026-nanjing", "icpc-2026-shenyang", "ccpc-2026-jingzhou",
-        "ccpc-2026-xiamen", "icpc-2026-shanghai",
+        "ccpc-2026-xiamen", "icpc-2026-shanghai", "icpc-2026-nanchang",
     ]
     assert [len(document["teams"]) for document in documents] == [
-        2535, 2636, 2173, 418, 336, 328, 438, 348, 374, 416, 321, 326, 390,
+        2535, 2636, 2173, 418, 336, 328, 438, 348, 374, 416, 321, 326, 390, 417,
     ]
     for document in documents[:2]:
         matches = [

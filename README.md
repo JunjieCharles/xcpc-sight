@@ -1,6 +1,8 @@
 # xcpc-sight
 
-ICPC 上海站将于北京时间 12 月 6 日 09:00–14:00 在上海大学举行。前瞻收录手册中的 361 支正式队和 29 支打星队，可查看队员评分、网络赛排名与两季战绩。[上海站前瞻](https://junjiecharles.github.io/xcpc-sight/?series=2026-2027&view=preview&previewContest=icpc-2026-shanghai) · [名单与指标来源](doc/season-2026-2027-preview.md#2026-12-03-上海站完整前瞻)
+ICPC 南昌站拟于北京时间 12 月 20 日 09:00–14:00 在江西师范大学举行。纯网络赛排名版收录公示名单中的 398 支正式队和 19 支打星队，可查看三场网络赛的队伍及成员名次。[南昌站前瞻](https://junjiecharles.github.io/xcpc-sight/?series=2026-2027&view=preview&previewContest=icpc-2026-nanchang) · [名单与参考线](doc/season-2026-2027-preview.md#2026-12-06-南昌站纯网络赛排名前瞻)
+
+上海站前瞻收录手册中的 361 支正式队和 29 支打星队，可查看队员评分、网络赛排名与两季战绩。[上海站前瞻](https://junjiecharles.github.io/xcpc-sight/?series=2026-2027&view=preview&previewContest=icpc-2026-shanghai) · [名单与指标来源](doc/season-2026-2027-preview.md#2026-12-03-上海站完整前瞻)
 
 [在线页面](https://junjiecharles.github.io/xcpc-sight/)
 
@@ -19,7 +21,7 @@ ICPC 盘点暂按同校部分成员重复视为同队处理：按遍历顺序保
 | 系列 | 已发布内容 |
 | --- | --- |
 | 2025–2026 ICPC + CCPC | 选手 Rating、题目难度 |
-| 2026–2027 ICPC + CCPC | 三场网络赛及西安、长春、成都、武汉、南京、乐山、沈阳、荆州、厦门九站的选手 Rating、前瞻和复盘，以及上海站前瞻 |
+| 2026–2027 ICPC + CCPC | 三场网络赛及西安、长春、成都、武汉、南京、乐山、沈阳、荆州、厦门九站的选手 Rating、前瞻和复盘，以及上海、南昌站前瞻 |
 | 2026 牛客暑期多校训练营 | 第一至第十场报名实体 Rating、题目难度 |
 | 2026 HDU 暑期联赛 | CID 1229 至 1238 报名实体 Rating、题目难度 |
 
