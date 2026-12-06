@@ -1,4 +1,4 @@
-import { buildPreviewPower, buildPreviewRanks, previewPowerDimensions, previewPowerMetricIds, sortPreviewTeams } from "./preview.mjs?v=20261203-119";
+import { buildPreviewPower, buildPreviewRanks, previewPowerDimensions, previewPowerMetricIds, sortPreviewTeams } from "./preview.mjs?v=20261206-122";
 
 export const forecastOutlooks = {
   displaced: { legend: "按前瞻本队将被挤出", badge: "待定出线" },

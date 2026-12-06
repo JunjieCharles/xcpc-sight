@@ -417,7 +417,7 @@ def test_shanghai_manual_identities_and_precontest_sources() -> None:
     assert preview["medalSources"]["addedContestIds"] == []
 
 
-def test_nanchang_provisional_roster_and_online_ranks() -> None:
+def test_nanchang_provisional_roster_and_post_shanghai_metrics() -> None:
     from scripts.preview_roster import online_rank_index
 
     static = Path(__file__).resolve().parents[1] / "static"
@@ -435,17 +435,28 @@ def test_nanchang_provisional_roster_and_online_ranks() -> None:
     assert rows[15]["excluded"] and rows[15]["name"] == "🤯📃😡🖥️🐷🍔"
     assert not rows[20]["excluded"] and "3519*2" in rows[20]["name"]
     assert rows[323]["members"] == ["林川翔"]
-    assert preview["matchingSummary"] == {"members": 1249}
-    assert preview["onlineRanksOnly"] and preview["metricSources"] == []
+    assert preview["matchingSummary"] == dict(members=1249, currentSeason=1144, previousSeason=611,
+                                              xcpcrating=1175, xcpcElo=1190, cpcfinder=1001)
+    assert preview["powerMetrics"] == ["xcpcrating", "xcpcElo", "currentSeason", "onlineRanks"]
+    assert preview["sourceSnapshots"]["xcpcrating"] == "2026-12-06T12:03:11.122498+00:00"
+    assert preview["sourceSnapshots"]["xcpcElo"] == "2026-12-06T11:56:45.641Z"
+    assert preview["sourceSnapshots"]["currentSeason"] == "2026-12-06T09:00:00+08:00"
+    assert preview["medalSources"]["addedContestIds"] == ["icpc2026shanghai"]
+    assert len(preview["medalSources"]["cpcfinderCoveredContestIds"]) == 9
+    history = [h for t in preview["teams"] for h in t["currentSeasonHistory"]]
+    assert len(history) == 701
+    assert sum(h["contestId"] == "icpc2026shanghai" for h in history) == 53
     normalizer = generator.load_normalizer(static.parent / "config/school-aliases.json")
     series = generator.load_json(static / "data/series/2026-2027.json")
     index = online_rank_index(series, normalizer, preview["sortAt"])
     for team in preview["teams"]:
-        assert team["ratings"] == {}
+        assert set(team["ratings"]) == {
+            "xcpcrating", "xcpcElo", "cpcfinder", "previousSeason", "currentSeason",
+        }
         for member in team["members"]:
             key = (normalizer.school(team["school"]), normalizer.member(member["name"]))
             assert member["onlineRanks"] == index.get(key, [None, None, None])
-            assert member["ratings"] == {}
+            assert set(member["ratings"]) == set(team["ratings"])
         for slot, rank in enumerate(team["onlineRanks"]):
             ranks = [member["onlineRanks"][slot] for member in team["members"]]
             assert rank == min((r for r in ranks if r is not None), default=None)

@@ -179,14 +179,14 @@ test("changing review metrics preserves page and table scroll, clamping only at 
       await send("Emulation.setDeviceMetricsOverride", { width, height: 1000, deviceScaleFactor: 1, mobile: width === 390 });
       await send("Page.navigate", { url: new URL("?series=2026-2027&view=review", siteUrl).href });
       await waitFor("document.querySelectorAll('.review-metric-card').length === 5 && !document.querySelector('#review-view').hidden");
-      assert.equal(await evaluate("document.querySelector('#review-contest-select').value"), "ccpc2026xiamen");
-      assert.equal(await evaluate("document.querySelector('#review-contest-select').options.length"), 12);
+      assert.equal(await evaluate("document.querySelector('#review-contest-select').value"), "icpc2026shanghai");
+      assert.equal(await evaluate("document.querySelector('#review-contest-select').options.length"), 13);
       assert.deepEqual(await evaluate("Array.from(document.querySelectorAll('.review-metric-card'), n => n.dataset.metric).sort()"), ["currentSeason", "onlineRanks", "power", "xcpcElo", "xcpcrating"]);
-      assert.deepEqual(await evaluate("Array.from(document.querySelector('#review-contest-select').options).slice(-9).map(o => o.value)"), ["icpc2026xi_an", "ccpc2026changchun", "icpc2026chengdu", "icpc2026wuhan", "icpc2026nanjing", "ccpc2026leshan", "icpc2026shenyang", "ccpc2026jingzhou", "ccpc2026xiamen"]);
-      assert.match(await evaluate("document.querySelector('[data-metric=power] .review-medal-accuracy').textContent"), /金 66\.7% \(20\/30\).*银 46\.7% \(28\/60\).*铜 46\.7% \(42\/90\)/);
-      assert.equal(await evaluate("document.querySelector('#review-sources a').href"), "https://rl.algoux.cn/ranklist/ccpc2026xiamen");
+      assert.deepEqual(await evaluate("Array.from(document.querySelector('#review-contest-select').options).slice(-10).map(o => o.value)"), ["icpc2026xi_an", "ccpc2026changchun", "icpc2026chengdu", "icpc2026wuhan", "icpc2026nanjing", "ccpc2026leshan", "icpc2026shenyang", "ccpc2026jingzhou", "ccpc2026xiamen", "icpc2026shanghai"]);
+      assert.match(await evaluate("document.querySelector('[data-metric=power] .review-medal-accuracy').textContent"), /金 75\.0% \(27\/36\).*银 63\.4% \(45\/71\).*铜 46\.7% \(50\/107\)/);
+      assert.equal(await evaluate("document.querySelector('#review-sources a').href"), "https://rl.algoux.cn/ranklist/icpc2026shanghai");
       assert.ok(!(await evaluate("document.querySelector('#review-sources').textContent")).includes("CPC Finder"));
-      for (const id of ["ccpc2026xiamen", "icpc2026shenyang", "ccpc2026jingzhou", "ccpc2026leshan", "icpc2026nanjing", "icpc2026wuhan", "icpc2026chengdu", "ccpc2026changchun", "icpc2026xi_an"]) {
+      for (const id of ["icpc2026shanghai", "ccpc2026xiamen", "icpc2026shenyang", "ccpc2026jingzhou", "ccpc2026leshan", "icpc2026nanjing", "icpc2026wuhan", "icpc2026chengdu", "ccpc2026changchun", "icpc2026xi_an"]) {
         await evaluate(`(() => { const select = document.querySelector('#review-contest-select'); select.value = '${id}'; select.dispatchEvent(new Event('change')); })()`);
         await waitFor(`new URL(location.href).searchParams.get('reviewContest') === '${id}'`);
         await settle();

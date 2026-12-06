@@ -125,7 +125,8 @@ test('preview navigation: desktop/mobile, dates, hosts, public rows, switching a
       await evaluate(`document.querySelector('${nanchang} th').click()`);
       await waitFor(current('icpc-2026-nanchang'));
       await waitFor(`document.querySelector('#preview-team-source a')?.getAttribute('href') === './sources/icpc-2026-nanchang-roster.pdf'`);
-      assert.equal(await evaluate(`document.querySelectorAll('#preview-head th').length`), 4);
+      assert.match(await evaluate(`document.querySelector('#preview-head').textContent`), /综合战力/);
+      assert.match(await evaluate(`document.querySelector('#preview-head').textContent`), /XCPC Elo/);
       const shanghai = 'tr[data-preview-id="icpc-2026-shanghai"]';
       assert.deepEqual(await evaluate(`Array.from(document.querySelectorAll('${shanghai} .preview-cutoff-value'), el => el.textContent)`), ['9', '67', '338', '656']);
       assert.match(await evaluate(`document.querySelector('.preview-cutoff-note').textContent`), /ICPC 上海按手册取 36 金、72 银、108 铜/);

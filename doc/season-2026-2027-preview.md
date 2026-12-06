@@ -1,10 +1,36 @@
 # 2026–2027 赛季与前瞻
 
+## 2026-12-06 南昌站完整前瞻
+
+12 月 6 日北京时间 **20:20:36** 核查后，南昌由下午的纯网络赛排名版更新为完整前瞻。赛站表沿用公示名单的 398 支正式队和 19 支打星队。综合战力采用 XCPC Rating、XCPC Elo、本赛季 Rating 和网络赛排名四项，单项另可查看上赛季 Rating、CPC Finder 和奖牌。[南昌前瞻快照](../static/data/previews/icpc-2026-nanchang.json) · [公示名单](../static/sources/icpc-2026-nanchang-roster.pdf)
+
+| 数据源 | 本次核查 | 匹配队员条目（共 1249） |
+| --- | --- | ---: |
+| [XCPC Rating](https://hei-maom.github.io/xcpcrating/data/meta.json) | 北京时间 12 月 6 日 20:03 版，正式榜 644 页、64331 人，上海为计分赛 | 1175 |
+| [XCPC Elo](https://zzzzzzyt.github.io/xcpc-elo/data.js) | 12 月 6 日 19:56 版，69216 人，含上海 | 1190 |
+| [CPC Finder](https://cpcfinder.com/api/contest?current=1&pageSize=100) | 285 页、28490 人。赛事目录仍将上海和南昌列为待赛，奖牌基线覆盖至厦门的九站；依既有去重规则，从上海正式榜单补计获奖队员奖牌 | 1001 |
+| 本赛季 Rating | 核验 RankLand 固定文件后重算 13 场、9549 人，与本站上海赛后个人记录一致 | 1144 |
+| 上赛季 Rating | 核验 16 场 SRK 后重算 9236 人，结果与当日下午前瞻核查所用版本一致 | 611 |
+
+队伍本赛季历史由 648 条增至 701 条，新增 53 条上海战绩。上赛季仍有 851 条。三场网络赛固定输入及逐队名次与下午版本一致，379 支正式队匹配至少一场，捧杯、金、银、铜参考线依次为 5、101、276、691。成员 NOI／IOI 沿用原快照。
+
+本次完整分页清单、两季文件 ID、SHA-256 和定向生成参数保存在本地 `data-cache/nanchang-post-shanghai-20261206/` 的 `external/manifest.json`、`audit.json` 和 `generate.py` 中。WF 和 ECF 的名单人数、推演排序和换站规则见[名额盘点](qualification-tracker.md#南昌前瞻与上海赛后盘点)。
+
+## 2026-12-06 上海赛后 Rating
+
+上海是本赛季第 13 场计分赛。361 支正式队全部有提交，其中 360 支过题。1083 条个人参赛记录中有 65 人首次计入本赛季，赛季累计 9549 人，最终分范围 1236–2118。重算后逐人比对，前十二场的参赛记录与上海赛前版本一致。[上海赛后复盘](post-contest-review.md#2026-12-06-上海赛后复盘)
+
+RankLand 于北京时间 12 月 6 日 19:49 发布文件 `123027977683570688`，SHA-256 为 `935007ef49c17198d51b67d1af449a6d423941a7e4ffb555ce2affd9baf6aa00`。下载后校验文件哈希，再用十二场既有固定输入重建赛季 Rating 和上海复盘。[上海榜单](https://rl.algoux.cn/ranklist/icpc2026shanghai) · [固定 SRK](https://cdn.algoux.cn/rankland/file/123027977683570688/icpc2026shanghai.srk.json)
+
+```bash
+python -m scripts.publish_shanghai_2026_results --input-dir data-cache/results-20261206-rankland --previous-input-dir data-cache/results-20261122-rankland --previous-input-dir data-cache/results-20261115-rankland --previous-input-dir data-cache/results-20261108-rankland
+```
+
 ## 2026-12-06 南昌站纯网络赛排名前瞻
 
 江西师范大学承办，参赛指南暂定正式赛时间为北京时间 **12 月 20 日 09:00–14:00**。拟公示名单第 1–14 页按 team001–team417 收录 **398 支正式队、19 支打星队、1249 个队员条目**。仅队名末尾的 `*` 表示打星。按单元格拼接跨行队名和英文姓名，逐行对照另一份 PDF 文本提取结果。team324 西安欧亚学院只列林川翔一人。[参赛指南](https://icpc.pku.edu.cn/docs/2026-11/aeee3a1fced849d8b28ec6edb9d89c23.pdf) · [拟公示名单](../static/sources/icpc-2026-nanchang-roster.pdf) · [名单与文件哈希](../static/data/rosters/icpc-2026-nanchang.json)
 
-赛站表的「ICPC 南昌」打开纯网络赛排名版。按学校和姓名匹配，逐场取队员最好正式名次，再按最好、次好、第三好名次排序。**379 支正式队**至少匹配一场。捧杯参考线取校排第三的中山大学 **5**；以全部 398 支正式队为基数，按 10%、20%、30% 分档向上取整，第 40、120、240 队的最好名次分别为 **101、276、691**。成员 NOI／IOI 沿用现有数据，队名可查看已收录的本赛季 648 条、上赛季 851 条队伍历史。[前瞻快照](../static/data/previews/icpc-2026-nanchang.json)
+12 月 6 日下午首版的「ICPC 南昌」打开纯网络赛排名版。按学校和姓名匹配，逐场取队员最好正式名次，再按最好、次好、第三好名次排序。**379 支正式队**至少匹配一场。捧杯参考线取校排第三的中山大学 **5**；以全部 398 支正式队为基数，按 10%、20%、30% 分档向上取整，第 40、120、240 队的最好名次分别为 **101、276、691**。成员 NOI／IOI 沿用现有数据，队名可查看已收录的本赛季 648 条、上赛季 851 条队伍历史。[前瞻快照](../static/data/previews/icpc-2026-nanchang.json)
 
 核查截止北京时间 **12 月 6 日 15:47:26**。RankLand 两季目录中已收录本赛季 12 场、上赛季 16 场计分赛。各 SRK 均校验文件哈希，两季重算结果与 12 月 3 日核查版一致。两场 ICPC 和一场 CCPC 网络赛文件 ID 依次为 `94656957302009856`、`94656957834690560`、`98036356093149184`。当时 RankLand 赛季目录尚未收录上海，CPC Finder 将上海和南昌标为待赛。
 

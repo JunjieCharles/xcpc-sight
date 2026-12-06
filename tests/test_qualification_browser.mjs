@@ -82,13 +82,19 @@ test("qualification tabs, deep links, filters and shared responsive layout", { s
         assert.equal(await evaluate("document.querySelectorAll('.qualification-stats, .qualification-explanation, .qualification-assumption').length"), 0);
         assert.equal(await evaluate("document.querySelector('.qualification-disclaimer').nextElementSibling.className"), "qualification-legend");
         assert.equal(await evaluate("document.querySelectorAll('.qualification-rule-notice, .section-heading .qualification-rule-link').length"), 0);
-        if (mode === "wf") {
-          const pressureTitles = await evaluate("['low', 'medium', 'high'].map(level => document.querySelector('.qualification-legend .qualification-pressure-' + level).title)");
-          assert.deepEqual(pressureTitles, [
-          "低：潜在竞争位置全部新增占位，仍有足够名额。",
-          "中：潜在竞争位置中，超过一半新增占位，才会触及名额限制。",
-          "高：潜在竞争位置中，一半或更少新增占位，就会触及名额限制。",
-          ]);
+        if (mode !== "ccpcf") {
+          const controls = "document.querySelector('.qualification-forecast-metrics')";
+          assert.match(await evaluate(`${controls}.textContent`), /按南昌前瞻推演/);
+          assert.deepEqual(await evaluate(`[...${controls}.querySelectorAll('button')].map(b => b.textContent)`),
+            ["综合战力", "XCPC Rating", "XCPC Elo", "本赛季 Rating", "网络赛排名"]);
+          assert.equal(await evaluate("document.querySelectorAll('#qualification-view [class*=qualification-pressure-]').length"), 0);
+          const colors = "['safe','school-risk','uncertain','displaced','duplicate'].map(kind => document.querySelectorAll('td[data-role=selected].qualification-' + kind).length)";
+          assert.deepEqual(await evaluate(colors), mode === "wf" ? [4, 0, 2, 2, 0] : [74, 79, 54, 12, 11]);
+          assert.deepEqual(await evaluate("[...document.querySelectorAll('td.qualification-safe .qualification-badge')].map(tag => tag.textContent)"),
+            Array(mode === "wf" ? 4 : 74).fill("确定出线"));
+          await evaluate(`${controls}.querySelectorAll('button')[3].click()`);
+          assert.deepEqual(await evaluate(colors), mode === "wf" ? [4, 0, 2, 2, 0] : [74, 79, 57, 10, 10]);
+          await evaluate(`${controls}.querySelector('button').click()`);
         }
         assert.equal(await evaluate("document.querySelector('.qualification-rule-link').href"), {
           wf: "https://icpc.pku.edu.cn/tzgg/38783e6dda71402abbd1f6c28e6b6779.htm",
@@ -175,42 +181,28 @@ test("qualification tabs, deep links, filters and shared responsive layout", { s
           await waitFor("!document.querySelector('#qualification-view').hidden && document.querySelector('#ccpcf-tab').getAttribute('aria-selected') === 'true'");
         }
         assert.equal(await evaluate("document.querySelectorAll('.qualification-boundary, .qualification-risk').length"), 0);
-        assert.equal(await evaluate("document.querySelectorAll('.qualification-host-mark').length"), mode === "wf" ? 1 : 0);
+        assert.equal(await evaluate("document.querySelectorAll('.qualification-host-mark').length"), mode === "wf" ? 2 : 0);
         if (mode === "wf") {
           assert.equal(await evaluate("document.querySelector('.qualification-host-mark').textContent"), "承办学校资格");
           assert.match(await evaluate("document.querySelector('.qualification-host-mark').title"), /沈阳站校排第 7.*资格待核验/);
-          assert.equal(await evaluate("getComputedStyle(document.querySelector('td.qualification-host-performance')).backgroundColor"), "rgb(233, 220, 243)");
+          const hostColors = await evaluate("['.qualification-host-key', 'td.qualification-host-performance', '.qualification-host-mark', 'td.qualification-forecast-qualified'].map(s => getComputedStyle(document.querySelector(s)).backgroundColor)");
+          assert.deepEqual(hostColors, ["rgb(197, 223, 251)", "rgb(197, 223, 251)", "rgba(0, 0, 0, 0)", "rgb(236, 229, 250)"]);
           assert.equal(await evaluate("(() => { const tag = document.querySelector('.qualification-host-mark'); const a = tag.getBoundingClientRect(); const cell = tag.closest('td').getBoundingClientRect(); return a.left >= cell.left && a.right <= cell.right && a.width > 0; })()"), true, "host marker fits inside its cell");
         }
         if (mode === "wf") {
-          assert.equal(await evaluate("[...document.querySelectorAll('td[data-role=selected][data-certainty=risk] .qualification-badge')].every(b => b.textContent === '待定出线')"), true);
-          assert.ok(await evaluate("document.querySelectorAll('td.qualification-pressure-high').length > 0"));
+          assert.equal(await evaluate("[...document.querySelectorAll('td.qualification-uncertain .qualification-badge, td.qualification-displaced .qualification-badge')].every(b => b.textContent === '待定出线')"), true);
+          assert.equal(await evaluate("document.querySelector('.qualification-key.qualification-displaced').textContent"), "按前瞻本校将被挤出");
+          assert.ok(await evaluate("[...document.querySelectorAll('td.qualification-safe .qualification-school')].some(s => s.textContent === '清华大学')"));
         }
         if (mode === "ecf") {
-          const forecastName = "document.querySelector('td.qualification-forecast .qualification-team-name').textContent";
-          assert.equal(await evaluate(forecastName), "飞带不长队");
-          assert.equal(await evaluate("document.querySelector('td.qualification-forecast .qualification-badge:last-child').textContent"), "前瞻 #1");
-          const counts = "['safe','school-risk','uncertain','displaced','forecast-qualified'].map(c => document.querySelectorAll('td.qualification-' + c).length)";
-          assert.deepEqual(await evaluate(counts), [3, 123, 78, 19, 26]);
+          const header = title => `[...document.querySelectorAll('thead th')].find(e => e.querySelector('.qualification-station-title')?.textContent === '${title}').textContent`;
+          assert.match(await evaluate(header("上海")), /上海.*360 队.*12-06/);
+          assert.match(await evaluate(header("南昌")), /南昌.*正式名单 398 队/);
+          assert.equal(await evaluate("document.querySelector('.qualification-key.qualification-displaced').textContent"), "按前瞻本队将被挤出");
+          assert.equal(await evaluate("document.querySelectorAll('td.qualification-forecast-qualified').length"), 30);
+          assert.equal(await evaluate("document.querySelectorAll('td[data-role=selected]').length"), 230);
           assert.deepEqual(await evaluate("[15, 16, 20, 21].map(n => document.querySelector('.qualification-table tbody tr:nth-child(' + n + ') td .qualification-team-name').textContent)"),
             ["路边大狗疯狂撕咬", "大家觉得呢？", "面包", "SYSU_ucup-team7102"]);
-          assert.ok(await evaluate("[15, 16, 20].every(n => document.querySelector('.qualification-table tbody tr:nth-child(' + n + ') td').classList.contains('qualification-school-risk'))"));
-          assert.equal(await evaluate("document.querySelector('.qualification-key.qualification-school-risk').textContent"), "仅可能被同校队伍挤出");
-          assert.equal(await evaluate("getComputedStyle(document.querySelector('td.qualification-school-risk')).backgroundColor"), "rgb(220, 235, 220)");
-          assert.equal(await evaluate("document.querySelector('td.qualification-school-risk .qualification-badge').textContent"), "待定出线");
-          assert.equal(await evaluate("document.querySelector('.qualification-key.qualification-displaced').textContent"), "按前瞻本队将被挤出");
-          assert.equal(await evaluate("document.querySelector('td.qualification-displaced .qualification-badge').textContent"), "待定出线");
-          assert.equal(await evaluate("document.querySelector('td.qualification-uncertain .qualification-badge').textContent"), "待定出线");
-          assert.ok(await evaluate("[...document.querySelectorAll('td.qualification-safe .qualification-team-name')].some(e => e.textContent === '零基础新生 1 队')"));
-          assert.equal(await evaluate("document.querySelector('td.qualification-duplicate[data-role=selected] .qualification-badge').textContent"), "已在上海计入");
-          assert.match(await evaluate("document.querySelector('.qualification-forecast-metrics').textContent"), /按上海前瞻推演，南昌暂留空/);
-          assert.match(await evaluate("[...document.querySelectorAll('thead th')].find(e => e.querySelector('.qualification-station-title')?.textContent === '上海').textContent"),
-            /上海.*正式名单 361 队.*12-03 前瞻/);
-          await evaluate("document.querySelector('.qualification-forecast-metrics button:last-of-type').click()");
-          assert.equal(await evaluate(forecastName), "PERFECT GIRL");
-          assert.equal(await evaluate("document.querySelectorAll('td[data-role=selected]').length"), 230);
-          assert.deepEqual(await evaluate(counts), [3, 122, 76, 22, 29]);
-          await evaluate("document.querySelector('.qualification-forecast-metrics button').click()");
           const zhejiang = await evaluate(`Array.from(document.querySelectorAll('.qualification-team'))
             .filter(card => card.querySelector('.qualification-school').textContent === '浙江理工大学')
             .map(card => ({name: card.querySelector('.qualification-team-name').textContent,

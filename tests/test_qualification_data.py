@@ -118,14 +118,27 @@ def test_pending_icpc_size_uses_the_official_roster():
     root = Path(__file__).resolve().parents[1]
     config = json.loads((root / "config/qualification-2026-2027.json").read_text(encoding="utf-8"))
     spec = next(s for s in config["stations"] if s["title"] == "上海")
-    preview_id = spec["previewId"]
+    preview_id = "icpc-2026-shanghai"
+    spec = {**spec, "status": "pending", "date": "2026-12-06", "previewId": preview_id}
     preview = json.loads((root / f"static/data/previews/{preview_id}.json").read_text("utf-8"))
     snapshot = json.loads((root / "static/data/qualification/2026-2027.json").read_text("utf-8"))
     generated = build_document(
         {**config, "stations": [spec]}, [], {"contests": []},
         load_school_aliases(root / "config/school-aliases.json"), previews={preview_id: preview},
     )["stations"][0]
-    assert generated == next(s for s in snapshot["stations"] if s["id"] == spec["id"])
+    shanghai = next(s for s in snapshot["stations"] if s["id"] == spec["id"])
+    assert shanghai["status"] == "finished"
+    assert shanghai["officialCount"] == generated["officialCount"]
+    assert shanghai["effectiveCount"] == 360
+    nanchang = next(s for s in snapshot["stations"] if s["title"] == "南昌")
+    roster = json.loads((root / "static/data/previews/icpc-2026-nanchang.json").read_text("utf-8"))
+    assert nanchang["officialCount"] == sum(not team["excluded"] for team in roster["teams"]) == 398
+    assert nanchang["source"]["url"] == roster["teamSource"]["url"]
+    assert nanchang["status"] == "pending" and nanchang["teams"] == []
+    assert nanchang["previewId"] == roster["id"]
+    assert set(nanchang["previewIdentities"]) == {
+        t["id"] for t in roster["teams"] if not t["excluded"]
+    }
     assert generated["officialCount"] == 361
     assert generated["source"] == preview["teamSource"]
     assert "estimatedCount" not in generated

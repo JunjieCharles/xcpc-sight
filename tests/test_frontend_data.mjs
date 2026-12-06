@@ -72,9 +72,9 @@ test("published 2026-2027 ratings start a new season alongside its preview", asy
   )));
   assert.equal(series.contests[0].id, "icpc2026preliminary-1");
   assert.equal(series.contests[0].startAt, "2026-09-06T13:00:00+08:00");
-  assert.deepEqual(series.contests.map(c => c.id), ["icpc2026preliminary-1", "icpc2026preliminary-2", "ccpc2026preliminary", "ccpc2026changchun", "icpc2026xi_an", "icpc2026chengdu", "icpc2026wuhan", "ccpc2026leshan", "icpc2026nanjing", "ccpc2026jingzhou", "icpc2026shenyang", "ccpc2026xiamen"]);
+  assert.deepEqual(series.contests.map(c => c.id), ["icpc2026preliminary-1", "icpc2026preliminary-2", "ccpc2026preliminary", "ccpc2026changchun", "icpc2026xi_an", "icpc2026chengdu", "icpc2026wuhan", "ccpc2026leshan", "icpc2026nanjing", "ccpc2026jingzhou", "icpc2026shenyang", "ccpc2026xiamen", "icpc2026shanghai"]);
   assert.equal(series.contests[1].startAt, "2026-09-12T13:00:00+08:00");
-  assert.equal(series.competitors.length, 9484);
+  assert.equal(series.competitors.length, 9549);
   const participants = series.competitors.flatMap((person) => person.participations)
     .filter((participation) => participation.contestIndex === 0);
   assert.equal(participants.length, 7380);
@@ -118,6 +118,7 @@ test("published 2026-2027 ratings start a new season alongside its preview", asy
     [9, "2026-11-15T09:40:00+08:00", 897, 48],
     [10, "2026-11-15T09:00:00+08:00", 1203, 95],
     [11, "2026-11-22T09:00:00+08:00", 900, 23],
+    [12, "2026-12-06T09:00:00+08:00", 1083, 65],
   ]) {
     assert.equal(series.contests[i].startAt, startAt);
     assert.equal(series.competitors.flatMap(c => c.participations).filter(p => p.contestIndex === i).length, participants);

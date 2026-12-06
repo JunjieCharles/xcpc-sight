@@ -1,6 +1,6 @@
-import { buildQualification, cellPresentation, ecfForecastOutlooks, qualificationDuplicateLabel, qualificationRegionEdges, stationSize } from "./qualification.mjs?v=20261203-119";
-import { buildCcpcfQualification, ccpcfRegionEdges } from "./ccpcf-qualification.mjs?v=20261203-119";
-import { forecastOutlooks } from "./qualification-forecast.mjs?v=20261203-119";
+import { buildQualification, cellPresentation, ecfForecastOutlooks, wfForecastOutlooks, qualificationDuplicateLabel, qualificationRegionEdges, stationSize } from "./qualification.mjs?v=20261206-122";
+import { buildCcpcfQualification, ccpcfRegionEdges } from "./ccpcf-qualification.mjs?v=20261206-122";
+import { forecastOutlooks } from "./qualification-forecast.mjs?v=20261206-122";
 
 function el(tag, className = "", text = "") {
   const element = document.createElement(tag);
@@ -38,9 +38,9 @@ export function renderQualification(container, data, mode, previews = []) {
     "pressure-high": "高：潜在竞争位置中，一半或更少新增占位，就会触及名额限制。",
   };
   let statusKeys = [["safe", "确定出线"]];
-  const ecfForecast = mode === "ecf" && model.forecastMetrics.length > 0;
-  if (ecfForecast || (model.hasForecast && model.pendingCount === 1)) {
-    statusKeys = Object.entries(ecfForecast ? ecfForecastOutlooks : forecastOutlooks).map(([kind, value]) => [kind, value.legend]);
+  const icpcForecast = !ccpcf && model.forecastMetrics.length > 0;
+  if (!ccpcf || (model.hasForecast && model.pendingCount === 1)) {
+    statusKeys = Object.entries(mode === "wf" ? wfForecastOutlooks : mode === "ecf" ? ecfForecastOutlooks : forecastOutlooks).map(([kind, value]) => [kind, value.legend]);
   } else if (ccpcf && model.pendingCount === 0) {
     if (model.safe.size < model.current.selected.size) {
       statusKeys.push(["pressure-low", "待定出线 · 成员身份待核验"]);
@@ -60,7 +60,7 @@ export function renderQualification(container, data, mode, previews = []) {
     }
     legend.append(key);
   }
-  if (model.hasForecast || ecfForecast) legend.append(el("span", "qualification-key qualification-forecast-qualified", "预计出线"));
+  if (model.hasForecast || icpcForecast) legend.append(el("span", "qualification-key qualification-forecast-qualified", "预计出线"));
   const regionKey = el("span", "qualification-key qualification-region-key", "粗框：当前出线区域");
   regionKey.title = "按已知成绩逐行遍历至当前截止位置；框内包含重复队伍与待赛空位，不表示每格都获名额。";
   if (!ccpcf) legend.append(regionKey);
@@ -180,8 +180,8 @@ export function renderQualification(container, data, mode, previews = []) {
       el("span", `qualification-size ${pending && station.officialCount === undefined ? "is-estimate" : ""}`, ccpcf
         ? pending ? station.entries.length ? `前瞻 · ${station.entries.length} 支正式队` : "待赛" : `${station.officialCount} 支正式队`
         : sizeLabel),
-      el("small", "", station.date.slice(5) + (mode === "ecf" && station.previewDate ? " 正赛" : "")));
-    if (mode === "ecf" && station.previewDate) {
+      el("small", "", station.date.slice(5) + (!ccpcf && station.previewDate ? " 正赛" : "")));
+    if (!ccpcf && station.previewDate) {
       th.append(el("small", "", `${station.previewDate.slice(5)} 前瞻`));
     }
     header.append(th);
@@ -245,14 +245,16 @@ export function renderQualification(container, data, mode, previews = []) {
           else td.append(el("span", "qualification-placeholder", "—"));
         } else if (cell) {
           const forecast = cell.role === "forecast";
-          const presentation = forecast ? { className: "forecast", label: mode === "ecf"
+          const presentation = forecast ? { className: "forecast", label: !ccpcf
             ? cell.team.rank ? `前瞻 #${cell.team.rank}` : "前瞻无排名" : "前瞻排名" }
             : cell.outlook ? { className: cell.outlook, label: forecastOutlooks[cell.outlook].badge }
             : cellPresentation(cell, mode);
+          const icpcOutlook = cell.wfOutlook ?? cell.ecfOutlook;
           td.className = `qualification-${presentation.className}`;
           if (cell.forecastSlot) td.classList.add("qualification-forecast-qualified");
           td.dataset.role = cell.role;
-          td.dataset.certainty = cell.ecfOutlook === "safe" ? "safe" : cell.certainty ?? "";
+          td.dataset.certainty = icpcOutlook && icpcOutlook !== "duplicate"
+            ? (icpcOutlook === "safe" ? "safe" : "risk") : cell.certainty ?? "";
           td.dataset.pressure = cell.pressure?.level ?? "";
           const matchesQuery = query && [cell.team.school, cell.team.name, ...cell.team.members, cell.searchText ?? ""].some(s => s.toLocaleLowerCase().includes(query));
           if (matchesQuery) {
@@ -265,7 +267,7 @@ export function renderQualification(container, data, mode, previews = []) {
           const badge = el("span", "qualification-badge", presentation.label);
           if (forecast) badge.title = cell.team.rank ? `${station.title}站前瞻第 ${cell.team.rank} 名` : "前瞻无排名";
           else if (ccpcf) badge.title = cell.reason;
-          else if (cell.ecfOutlook) badge.title = presentation.detail;
+          else if (icpcOutlook) badge.title = presentation.detail;
           const identity = el("div", "qualification-team-heading");
           const school = el("strong", "qualification-school", cell.team.school);
           const name = el("span", "qualification-team-name", cell.team.name);
@@ -274,7 +276,7 @@ export function renderQualification(container, data, mode, previews = []) {
           const tags = el("div", "qualification-tags");
           if (cell.forecastSlot) {
             const slotTag = el("span", "qualification-badge", "预计出线");
-            slotTag.title = ccpcf ? `预计获得学校第 ${cell.forecastSlot} 名额` : `按当前指标预计出线，校内第 ${cell.forecastSlot} 队`;
+            slotTag.title = mode === "wf" ? "按当前指标，本校预计在本站取得区域赛名额。" : ccpcf ? `预计获得学校第 ${cell.forecastSlot} 名额` : `按当前指标预计出线，校内第 ${cell.forecastSlot} 队`;
             tags.append(slotTag);
           }
           if (cell.schoolRank && cell.role === "selected") {
@@ -353,7 +355,7 @@ export function renderQualification(container, data, mode, previews = []) {
       controls.append(button);
     }
     container.append(controls);
-    if (ecfForecast) {
+    if (icpcForecast) {
       const pending = model.stations.filter(s => s.status === "pending");
       const ranked = pending.filter(s => s.previewId).map(s => s.title).join("、");
       const unknown = pending.filter(s => !s.previewId).map(s => s.title).join("、");

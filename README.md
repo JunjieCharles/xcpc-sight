@@ -1,8 +1,8 @@
 # xcpc-sight
 
-ICPC 南昌站拟于北京时间 12 月 20 日 09:00–14:00 在江西师范大学举行。纯网络赛排名版收录公示名单中的 398 支正式队和 19 支打星队，可查看三场网络赛的队伍及成员名次。[南昌站前瞻](https://junjiecharles.github.io/xcpc-sight/?series=2026-2027&view=preview&previewContest=icpc-2026-nanchang) · [名单与参考线](doc/season-2026-2027-preview.md#2026-12-06-南昌站纯网络赛排名前瞻)
+ICPC 南昌站拟于北京时间 12 月 20 日 09:00–14:00 在江西师范大学举行。完整前瞻收录公示名单中的 398 支正式队和 19 支打星队。综合战力使用上海赛后的 XCPC Rating、XCPC Elo、本赛季 Rating 和三场网络赛名次，队伍历史与奖牌已补入上海成绩。[南昌站前瞻](https://junjiecharles.github.io/xcpc-sight/?series=2026-2027&view=preview&previewContest=icpc-2026-nanchang) · [名单与指标来源](doc/season-2026-2027-preview.md#2026-12-06-南昌站完整前瞻)
 
-上海站前瞻收录手册中的 361 支正式队和 29 支打星队，可查看队员评分、网络赛排名与两季战绩。[上海站前瞻](https://junjiecharles.github.io/xcpc-sight/?series=2026-2027&view=preview&previewContest=icpc-2026-shanghai) · [名单与指标来源](doc/season-2026-2027-preview.md#2026-12-03-上海站完整前瞻)
+上海站 361 支正式队全部计入赛季 Rating，360 支过题。复盘可按五项赛前指标对照实际名次和金银铜奖。名额盘点已采用上海正式成绩。[上海单场 Rating](https://junjiecharles.github.io/xcpc-sight/?series=2026-2027&contest=icpc2026shanghai) · [上海赛后复盘](https://junjiecharles.github.io/xcpc-sight/?series=2026-2027&view=review&reviewContest=icpc2026shanghai)
 
 [在线页面](https://junjiecharles.github.io/xcpc-sight/)
 
@@ -10,7 +10,7 @@ ICPC 南昌站拟于北京时间 12 月 20 日 09:00–14:00 在江西师范大�
 
 ## 浏览站点
 
-2026–2027 系列新增 **WF 名额盘点**和 **ECF 名额盘点**页签，已赛站按有效队数排序，待赛站优先采用正式名单队数，缺少名单时采用估计数，以颜色和右上角标签区分确定出线、待定出线、可选队伍、重复及未出线。已赛站同题数、同总用时的队伍按最后一题通过提交时间（last AC）从早到晚排。粗框标出当前出线区域。ECF 上海列收录 361 支正式队，可按综合战力或四项单项排名推演名额。已赛队伍以红色标出预计被挤出的队伍，浅绿表示仅可能被同校队伍挤出，黄色表示按前瞻出线但仍有其他风险，绿色表示确定出线。灰色换站标签注明同队预计在哪站计入，上海队伍以紫色标签提示预计出线。页面固定注明“民间数据，仅供参考，不代表官方结果”；WF 总名额固定按 16 盘点。搜索支持上下跳转结果，表格采用紧凑布局，长文本以悬停标题查看完整内容。压力分档、身份限制和离线更新命令见[名额盘点说明](doc/qualification-tracker.md)。
+2026–2027 系列新增 **WF 名额盘点**和 **ECF 名额盘点**页签，已赛站按有效队数排序，待赛站优先采用正式名单队数，缺少名单时采用估计数，以颜色和右上角标签区分确定出线、待定出线、可选队伍、重复及未出线。已赛站同题数、同总用时的队伍按最后一题通过提交时间（last AC）从早到晚排。粗框标出当前出线区域。上海按 360 支过题正式队排序。两页均可用南昌前瞻的综合战力或四个单项推演。WF 按 237 所学校各取一支代表队，ECF 按 398 支正式队逐队盘点。红色标出预计被挤出者，已确定出线的学校和队伍在原站保留绿色，南昌列另以紫色标出预计出线的位置。ECF 大陆成绩渠道当前计入 230 队，其中 33 队在上海取得名额。页面固定注明“民间数据，仅供参考，不代表官方结果”；WF 总名额固定按 16 盘点。搜索支持上下跳转结果，表格采用紧凑布局，长文本以悬停标题查看完整内容。出线风险、身份限制和离线更新命令见[名额盘点说明](doc/qualification-tracker.md)。
 
 ICPC 盘点暂按同校部分成员重复视为同队处理：按遍历顺序保留先录取队伍、跳过后者，不合并名单或成绩；WF 候选队也按此去重。这是本站暂定口径，具体说明见[身份和去重](doc/qualification-tracker.md#身份和去重)。
 
@@ -21,7 +21,7 @@ ICPC 盘点暂按同校部分成员重复视为同队处理：按遍历顺序保
 | 系列 | 已发布内容 |
 | --- | --- |
 | 2025–2026 ICPC + CCPC | 选手 Rating、题目难度 |
-| 2026–2027 ICPC + CCPC | 三场网络赛及西安、长春、成都、武汉、南京、乐山、沈阳、荆州、厦门九站的选手 Rating、前瞻和复盘，以及上海、南昌站前瞻 |
+| 2026–2027 ICPC + CCPC | 三场网络赛及西安、长春、成都、武汉、南京、乐山、沈阳、荆州、厦门、上海十站的选手 Rating、前瞻和复盘，以及南昌站前瞻 |
 | 2026 牛客暑期多校训练营 | 第一至第十场报名实体 Rating、题目难度 |
 | 2026 HDU 暑期联赛 | CID 1229 至 1238 报名实体 Rating、题目难度 |
 
@@ -98,7 +98,7 @@ python scripts/generate_review_data.py
 
 默认下载指定版本的首场 SRK，校验 SHA-256 后生成 `static/data/reviews/2026-2027.json`，不刷新赛前评分或索引。使用 `--srk` 可离线生成；其他场次参数、官方移除队伍的映射与匹配规则见[复盘生成说明](doc/post-contest-review.md)。
 
-截至 11 月 22 日，2026–2027 赛季累计 12 场、9484 名选手。厦门站 300 支正式队全部计入，复盘默认展示厦门，可切换五项赛前指标查看实际名次及金银铜同档命中数。[厦门单场 Rating](https://junjiecharles.github.io/xcpc-sight/?series=2026-2027&contest=ccpc2026xiamen) · [厦门赛后复盘](https://junjiecharles.github.io/xcpc-sight/?series=2026-2027&view=review&reviewContest=ccpc2026xiamen) · [固定输入与离线重建命令](doc/season-2026-2027-preview.md#2026-11-22-厦门赛后-rating)
+截至 12 月 6 日，2026–2027 赛季累计 13 场、9549 名选手。上海站新增 1083 条个人参赛记录，65 人首次计入本赛季。[固定输入与离线重建命令](doc/season-2026-2027-preview.md#2026-12-06-上海赛后-rating)
 
 ### 其他数据工具
 

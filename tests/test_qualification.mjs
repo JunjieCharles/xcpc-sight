@@ -2,14 +2,12 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import test from "node:test";
 
-test("both boards use one pending label with pressure colors and distinct guaranteed places", () => {
+test("ICPC boards never color a selected place by slot pressure", () => {
   for (const level of ["low", "medium", "high"]) {
     const cell = { role: "selected", certainty: "risk", pressure: { level } };
-    assert.deepEqual(cellPresentation(cell), {
-      className: `pressure-${level}`, label: "待定出线", detail: "具体名额尚未锁定",
-    });
+    for (const mode of ["wf", "ecf"]) assert.equal(cellPresentation(cell, mode).className, "uncertain");
     assert.equal(cell.certainty, "risk");
-    assert.equal(cellPresentation({ ...cell, certainty: "safe" }).label, "确定出线");
+    assert.equal(cellPresentation({ ...cell, certainty: "safe" }, "wf").label, "确定出线");
   }
   for (const role of ["duplicate", "outside"]) {
     assert.equal(cellPresentation({ role }).className, role);
@@ -80,17 +78,34 @@ test("hosting marks use other-station school top ten without allocating C slots"
   assert.throws(() => validateQualification(d), /host school\/source/);
 });
 
-test("published host metadata marks only Wuhan University's Shenyang school rank seven", () => {
+test("published host marks include Wuhan in Shenyang and UESTC in Shanghai", () => {
   const snapshot = JSON.parse(fs.readFileSync(new URL("../static/data/qualification/2026-2027.json", import.meta.url)));
   const model = buildQualification(snapshot, "wf");
   const marked = [...model.cells.values()].filter(c => c.hosting);
-  assert.deepEqual(marked.map(c => [c.team.schoolKey, model.stations[c.column].title, c.hosting.schoolRank]), [["武汉大学", "沈阳", 7]]);
+  assert.deepEqual(marked.map(c => [c.team.schoolKey, model.stations[c.column].title, c.hosting.schoolRank]), [["武汉大学", "沈阳", 7], ["电子科技大学", "上海", 8]]);
 });
 
 test("Shanghai preview ranks official teams independently of ECF slot allocation", () => {
   const read = path => JSON.parse(fs.readFileSync(new URL(path, import.meta.url)));
   const snapshot = read("../static/data/qualification/2026-2027.json");
   const preview = read("../static/data/previews/icpc-2026-shanghai.json");
+  // Recreate the December 3 pending columns from the frozen Shanghai roster.
+  const shanghai = snapshot.stations.find(s => s.title === "上海");
+  const schoolKeys = new Map(shanghai.teams.map(t => [t.school, t.schoolKey]));
+  const memberKey = name => name.normalize("NFKC").toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
+  Object.assign(shanghai, {
+    status: "pending", teams: [], previewId: preview.id, source: preview.teamSource,
+    previewIdentities: Object.fromEntries(preview.teams.filter(t => !t.excluded).map(t => [t.id, {
+      schoolKey: schoolKeys.get(t.school) ?? t.school,
+      memberKeys: t.members.map(m => memberKey(m.name)).sort(),
+    }])),
+  });
+  delete shanghai.effectiveCount;
+  const nanchang = snapshot.stations.find(s => s.title === "南昌");
+  delete nanchang.previewId;
+  delete nanchang.previewIdentities;
+  delete nanchang.officialCount;
+  nanchang.estimatedCount = 360;
   const baseline = buildQualification(snapshot, "ecf");
   const official = new Set(preview.teams.filter(t => !t.excluded).map(t => t.id));
   for (const [metric, secondTeam, missing, displaced, moved, forecastSlots, schoolRisk] of [
@@ -105,7 +120,9 @@ test("Shanghai preview ranks official teams independently of ECF slot allocation
     assert.equal(model.boundaryRow, baseline.boundaryRow);
     for (const [position, cell] of baseline.cells) {
       const { ecfOutlook, countedAt, ...actual } = model.cells.get(position);
-      assert.deepEqual(actual, cell);
+      const { ecfOutlook: baselineOutlook, ...baselineCell } = cell;
+      assert.deepEqual(actual, baselineCell);
+      if (cell.role === "selected") assert.ok(["safe", "school-risk", "uncertain"].includes(baselineOutlook));
       if (cell.role !== "selected") assert.equal(ecfOutlook, undefined);
       if (ecfOutlook === "duplicate") assert.equal(countedAt, "上海");
     }
@@ -142,7 +159,25 @@ test("Shanghai preview ranks official teams independently of ECF slot allocation
       assert.equal(cell.team, team);
     });
   }
-  assert.deepEqual(buildQualification(snapshot, "wf", [preview]), buildQualification(snapshot, "wf"));
+  assert.deepEqual(buildQualification(snapshot, "wf", [preview]).current, buildQualification(snapshot, "wf").current);
+});
+
+test("WF counts one ranked representative per school and tracks a school changing stations", () => {
+  const teams = [team("A", 2), team("A", 3), team("X"), team("Y")];
+  const preview = { id: "p", metricSources: [{ id: "rating", title: "Rating" }], powerMetrics: ["rating"],
+    teams: teams.map((t, i) => ({ id: t.key, name: t.name, school: t.school, sourceIndex: i,
+      members: t.members.map(name => ({ name })), medals: { gold: 0, silver: 0, bronze: 0 },
+      ratings: { rating: [4, 3, 2, null][i] } })) };
+  const future = { ...pending("new", 4), previewId: "p",
+    previewIdentities: Object.fromEntries(teams.map(t => [t.key, { schoolKey: t.schoolKey, memberKeys: t.members }])) };
+  const d = data([future, station("completed", [team("A"), team("B", 1, 2)])]);
+  const model = buildQualification(d, "wf", [preview], "rating");
+  assert.deepEqual(model.stations[0].entries.map(t => [t.schoolKey, t.rank]), [["A", 1], ["X", 2], ["Y", null]]);
+  assert.deepEqual([...model.current.selected.keys()], ["A", "B"]);
+  assert.equal(model.cells.get(1).wfOutlook, "safe");
+  assert.equal(model.cells.get(1).countedAt, "new");
+  assert.equal(model.cells.get(3).wfOutlook, "displaced");
+  assert.deepEqual([0, 2, 4].map(i => model.cells.get(i).forecastSlot ?? 0), [1, 1, 0]);
 });
 
 test("ECF forecast guarantees a team across stations only within both slot limits", () => {
@@ -372,18 +407,60 @@ test("ties and incomplete identity cannot produce false certainty; invalid snaps
   assert.throws(() => validateQualification(fake), /no results/);
 });
 
-test("published November snapshot is deterministic, excludes stars, and preserves inputs", () => {
+test("published Shanghai snapshot is deterministic, excludes stars, and preserves inputs", () => {
   const d = JSON.parse(fs.readFileSync(new URL("../static/data/qualification/2026-2027.json", import.meta.url)));
   const before = JSON.stringify(d);
   const wf = buildQualification(d, "wf");
   const ecf = buildQualification(d, "ecf");
-  assert.deepEqual(wf.stations.map(s => s.title), ["沈阳", "西安", "武汉", "上海", "南昌", "南京", "成都", "香港"]);
-  assert.deepEqual(wf.stations.filter(s => s.status === "finished").map(s => [s.officialCount, s.effectiveCount]), [[401, 398], [402, 393], [369, 369], [332, 326], [319, 315]]);
-  assert.deepEqual([...wf.safe], ["北京大学", "清华大学", "同济大学"]);
+  assert.deepEqual(wf.stations.map(s => s.title), ["沈阳", "南昌", "西安", "武汉", "上海", "南京", "成都", "香港"]);
+  assert.deepEqual(wf.stations.filter(s => s.status === "finished").map(s => [s.officialCount, s.effectiveCount]), [[401, 398], [402, 393], [369, 369], [361, 360], [332, 326], [319, 315]]);
+  assert.deepEqual([...wf.safe], ["北京大学", "清华大学", "浙江大学", "同济大学"]);
   assert.equal(wf.current.selected.size, 8);
   assert.equal(ecf.current.selected.size, 230);
-  assert.equal(ecf.boundaryRow, 90);
-  assert.equal(ecf.safe.size, 2);
+  const shanghai = ecf.stations.find(s => s.title === "上海");
+  assert.equal(shanghai.entries[0].name, "PERFECT GIRL");
+  assert.equal([...ecf.current.selected.values()].filter(e => ecf.stations[e.column] === shanghai).length, 33);
+  assert.deepEqual(ecf.forecastMetrics, []);
+  const cells = [...ecf.cells.values()];
+  assert.ok(cells.every(cell => !cell.forecastSlot));
+  const selected = cells.filter(cell => cell.role === "selected");
+  assert.deepEqual(["safe", "school-risk", "uncertain", "displaced"].map(outlook =>
+    selected.filter(cell => cellPresentation(cell, "ecf").className === outlook).length), [6, 160, 64, 0]);
+  assert.equal(ecf.boundaryRow, 83);
+  assert.equal(ecf.safe.size, 1);
   assert.equal(JSON.stringify(d), before);
   assert.deepEqual(buildQualification(d, "wf").safe, wf.safe);
+});
+
+test("Nanchang forecast switches metrics without moving the actual WF or ECF boundary", () => {
+  const read = path => JSON.parse(fs.readFileSync(new URL(path, import.meta.url)));
+  const snapshot = read("../static/data/qualification/2026-2027.json");
+  const preview = read("../static/data/previews/icpc-2026-nanchang.json");
+  for (const [mode, expectedSlots] of [["wf", [3, 3, 3, 2, 3]], ["ecf", [30, 37, 31, 28, 31]]]) {
+    const baseline = buildQualification(snapshot, mode);
+    const greenPositions = model => new Set([...model.cells].filter(([, cell]) =>
+      cell.role === "selected" && cellPresentation(cell, mode).className === "safe").map(([id]) => id));
+    const originalGreens = greenPositions(baseline);
+    let forecastGreens;
+    for (const [index, metric] of ["power", ...preview.powerMetrics].entries()) {
+      const model = buildQualification(snapshot, mode, [preview], metric);
+      const station = model.stations.find(s => s.previewId === preview.id);
+      assert.equal(station.entries.length, mode === "wf" ? 237 : 398);
+      assert.equal(new Set(station.entries.map(t => t.schoolKey)).size, 237);
+      assert.deepEqual(model.current, baseline.current);
+      assert.equal(model.boundaryRow, baseline.boundaryRow);
+      const greens = greenPositions(model);
+      for (const id of originalGreens) assert.ok(greens.has(id), `lost green position ${id} under ${metric}`);
+      if (index === 0) {
+        forecastGreens = greens;
+        assert.equal(greens.size, mode === "wf" ? 4 : 74);
+        assert.equal([...greens].filter(id => model.cells.get(id).countedAt === "南昌").length, mode === "wf" ? 1 : 7);
+      } else {
+        assert.deepEqual(greens, forecastGreens);
+      }
+      const projected = [...model.cells.values()].filter(c => c.forecastSlot);
+      assert.equal(projected.length, expectedSlots[index]);
+      assert.ok(projected.every(c => c.team.rank > 0));
+    }
+  }
 });
