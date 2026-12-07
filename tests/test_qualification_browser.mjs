@@ -83,6 +83,8 @@ test("qualification tabs, deep links, filters and shared responsive layout", { s
         assert.equal(await evaluate("document.querySelector('.qualification-disclaimer').nextElementSibling.className"), "qualification-legend");
         assert.equal(await evaluate("document.querySelectorAll('.qualification-rule-notice, .section-heading .qualification-rule-link').length"), 0);
         if (mode !== "ccpcf") {
+          const nanchangHeader = "[...document.querySelectorAll('.qualification-station-title')].find(e => e.textContent === '南昌').parentElement";
+          assert.deepEqual(await evaluate(`[...${nanchangHeader}.querySelectorAll('small')].map(e => e.textContent)`), ["12-20"]);
           const controls = "document.querySelector('.qualification-forecast-metrics')";
           assert.match(await evaluate(`${controls}.textContent`), /按南昌前瞻推演/);
           assert.deepEqual(await evaluate(`[...${controls}.querySelectorAll('button')].map(b => b.textContent)`),

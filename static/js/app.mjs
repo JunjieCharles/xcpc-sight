@@ -49,7 +49,7 @@ import {
 } from "./review.mjs?v=20261206-122";
 
 import { loadQualification } from "./qualification.mjs?v=20261206-122";
-import { renderQualification } from "./qualification-view.mjs?v=20261206-122";
+import { renderQualification } from "./qualification-view.mjs?v=20261207-123";
 
 const ROW_HEIGHT = 44;
 const OVERSCAN = 8;

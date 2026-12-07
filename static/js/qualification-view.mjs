@@ -180,10 +180,7 @@ export function renderQualification(container, data, mode, previews = []) {
       el("span", `qualification-size ${pending && station.officialCount === undefined ? "is-estimate" : ""}`, ccpcf
         ? pending ? station.entries.length ? `前瞻 · ${station.entries.length} 支正式队` : "待赛" : `${station.officialCount} 支正式队`
         : sizeLabel),
-      el("small", "", station.date.slice(5) + (!ccpcf && station.previewDate ? " 正赛" : "")));
-    if (!ccpcf && station.previewDate) {
-      th.append(el("small", "", `${station.previewDate.slice(5)} 前瞻`));
-    }
+      el("small", "", station.date.slice(5)));
     header.append(th);
   }
   if (mode === "wf") {
