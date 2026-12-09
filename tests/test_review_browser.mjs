@@ -179,15 +179,22 @@ test("changing review metrics preserves page and table scroll, clamping only at 
       await send("Emulation.setDeviceMetricsOverride", { width, height: 1000, deviceScaleFactor: 1, mobile: width === 390 });
       await send("Page.navigate", { url: new URL("?series=2026-2027&view=review", siteUrl).href });
       await waitFor("document.querySelectorAll('.review-metric-card').length === 5 && !document.querySelector('#review-view').hidden");
-      assert.equal(await evaluate("document.querySelector('#review-contest-select').value"), "icpc2026shanghai");
-      assert.equal(await evaluate("document.querySelector('#review-contest-select').options.length"), 13);
+      assert.equal(await evaluate("document.querySelector('#review-navigation button[aria-pressed=true]').dataset.reviewId"), "icpc2026shanghai");
+      assert.equal(await evaluate("document.querySelectorAll('#review-navigation button').length"), 13);
       assert.deepEqual(await evaluate("Array.from(document.querySelectorAll('.review-metric-card'), n => n.dataset.metric).sort()"), ["currentSeason", "onlineRanks", "power", "xcpcElo", "xcpcrating"]);
-      assert.deepEqual(await evaluate("Array.from(document.querySelector('#review-contest-select').options).slice(-10).map(o => o.value)"), ["icpc2026xi_an", "ccpc2026changchun", "icpc2026chengdu", "icpc2026wuhan", "icpc2026nanjing", "ccpc2026leshan", "icpc2026shenyang", "ccpc2026jingzhou", "ccpc2026xiamen", "icpc2026shanghai"]);
+      assert.deepEqual(await evaluate("Array.from(document.querySelectorAll('#review-navigation tbody tr'), row => row.dataset.reviewId)"), ["icpc2026xi_an", "ccpc2026changchun", "icpc2026chengdu", "icpc2026wuhan", "icpc2026nanjing", "ccpc2026leshan", "icpc2026shenyang", "ccpc2026jingzhou", "ccpc2026xiamen", "icpc2026shanghai"]);
       assert.match(await evaluate("document.querySelector('[data-metric=power] .review-medal-accuracy').textContent"), /金 75\.0% \(27\/36\).*银 63\.4% \(45\/71\).*铜 46\.7% \(50\/107\)/);
       assert.equal(await evaluate("document.querySelector('#review-sources a').href"), "https://rl.algoux.cn/ranklist/icpc2026shanghai");
       assert.ok(!(await evaluate("document.querySelector('#review-sources').textContent")).includes("CPC Finder"));
+      assert.deepEqual(await evaluate("Array.from(document.querySelectorAll('#review-navigation thead th'), c => c.textContent)"),
+        ["赛站", "综合战力", "网络赛排名", "XCPC Rating", "XCPC Elo", "本赛季 Rating"]);
+      assert.ok(await evaluate("document.querySelector('.review-comparison-table').getBoundingClientRect().right <= innerWidth"));
+      await evaluate("document.querySelector('#review-navigation button[data-review-id=icpc2026preliminary-1]').focus()");
+      await send("Input.dispatchKeyEvent", { type: "keyDown", key: "Enter", code: "Enter", text: "\r", windowsVirtualKeyCode: 13 });
+      await send("Input.dispatchKeyEvent", { type: "keyUp", key: "Enter", code: "Enter", windowsVirtualKeyCode: 13 });
+      await waitFor("document.activeElement.dataset.reviewId === 'icpc2026preliminary-1' && document.activeElement.getAttribute('aria-pressed') === 'true'");
       for (const id of ["icpc2026shanghai", "ccpc2026xiamen", "icpc2026shenyang", "ccpc2026jingzhou", "ccpc2026leshan", "icpc2026nanjing", "icpc2026wuhan", "icpc2026chengdu", "ccpc2026changchun", "icpc2026xi_an"]) {
-        await evaluate(`(() => { const select = document.querySelector('#review-contest-select'); select.value = '${id}'; select.dispatchEvent(new Event('change')); })()`);
+        await evaluate(`document.querySelector('#review-navigation tr[data-review-id="${id}"] td').click()`);
         await waitFor(`new URL(location.href).searchParams.get('reviewContest') === '${id}'`);
         await settle();
         const cards = await evaluate(`Array.from(document.querySelectorAll('.review-metric-card'), card => ({
@@ -195,6 +202,8 @@ test("changing review metrics preserves page and table scroll, clamping only at 
           fits: Array.from(card.querySelectorAll('.review-medal-accuracy small')).every(n => n.getBoundingClientRect().right <= card.getBoundingClientRect().right),
         }))`);
         assert.ok(cards.every(c => c.count === 3 && c.fits));
+        assert.deepEqual(await evaluate("Array.from(document.querySelectorAll('#review-navigation tr.is-selected td'), c => c.textContent)"),
+          await evaluate("['power', 'onlineRanks', 'xcpcrating', 'xcpcElo', 'currentSeason'].map(id => document.querySelector('.review-metric-card[data-metric=' + id + '] strong').textContent)"));
         await evaluate("document.querySelector('[data-metric=onlineRanks]').click()");
         await waitFor("document.querySelector('[data-metric=onlineRanks]').getAttribute('aria-pressed') === 'true'");
         assert.match(await evaluate("document.querySelector('#review-head').textContent"), /网络赛排名/);

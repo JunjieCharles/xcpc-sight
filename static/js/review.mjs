@@ -1,9 +1,23 @@
-import { fetchJson, resolveDataUrl } from "./data.mjs?v=20261207-123";
+import { fetchJson, resolveDataUrl } from "./data.mjs?v=20261209-124";
 import { buildPreviewPower, buildPreviewRanks, previewPowerMetricIds, compareOnlineRanks,
-  sortPreviewTeams, searchPreviewTeams } from "./preview.mjs?v=20261207-123";
+  sortPreviewTeams, searchPreviewTeams } from "./preview.mjs?v=20261209-124";
 
 const validated = new WeakMap();
 const analyses = new WeakMap();
+
+export const reviewComparisonMetrics = [
+  { id: "power", title: "综合战力" },
+  { id: "onlineRanks", title: "网络赛排名" },
+  { id: "xcpcrating", title: "XCPC Rating" },
+  { id: "xcpcElo", title: "XCPC Elo" },
+  { id: "currentSeason", title: "本赛季 Rating" },
+];
+
+export function reviewComparisonValues(preview, contest) {
+  const included = new Set(reviewMetrics(preview).map(metric => metric.id));
+  return reviewComparisonMetrics.map(({ id }) => included.has(id)
+    ? buildReviewAnalysis(preview, contest, id).agreement.value : null);
+}
 
 export function sortReviewContests(contests) {
   const day = contest => new Date(Date.parse(contest.startAt) + 8 * 3600000).toISOString().slice(0, 10);

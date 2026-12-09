@@ -317,7 +317,7 @@ async function xian() {
   return JSON.parse(await readFile(new URL('../static/data/previews/icpc-2026-xian.json', import.meta.url), 'utf8'));
 }
 
-test('Changchun is a public regional preview with the complete roster and five power dimensions', async () => {
+test('Changchun is a public regional preview with the frozen roster and four power dimensions', async () => {
   const preview = validatePreview(JSON.parse(await readFile(new URL('../static/data/previews/ccpc-2026-changchun.json', import.meta.url), 'utf8')));
   assert.equal(preview.teams.length, 336);
   assert.equal(new Set(preview.teams.map(t => t.school)).size, 209);
@@ -334,8 +334,11 @@ test('Changchun is a public regional preview with the complete roster and five p
   assert.equal(preview.teams.find(t => t.school === '长春工业大学' && t.name === '力拔山兮').excluded, false);
   assert.equal(preview.teams.find(t => t.school === '湖南农业大学' && t.name === '零罚时').excluded, false);
   assert.equal(preview.teams.find(t => t.school === '琼台师范学院' && t.name === '贪得吴彦组').excluded, true);
-  assert.deepEqual(previewPowerMetricIds(preview), ['xcpcrating', 'xcpcElo', 'previousSeason', 'currentSeason', 'onlineRanks']);
+  assert.deepEqual(previewPowerMetricIds(preview), ['xcpcrating', 'xcpcElo', 'currentSeason', 'onlineRanks']);
   const power = buildPreviewPower(preview.teams, undefined, preview.powerMetrics);
+  assert.equal(preview.snapshotDate, '2026-10-11');
+  assert.equal(preview.sourceSnapshots.currentSeason, '2026-09-19T13:00:00+08:00');
+  assert.ok(preview.metricSources.some(s => s.id === 'previousSeason'));
   assert.equal(power.size, 336);
   const ranks = buildPreviewRanks(preview.teams, preview.metricSources.map(s => s.id));
   for (const team of preview.teams.filter(t => t.excluded)) {

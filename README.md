@@ -82,6 +82,8 @@ python scripts/generate_problem_rating_static_data.py
 
 ### 赛前前瞻与赛后复盘
 
+复盘页顶部的赛站表按站列出五项指标的排名符合度（Spearman ρ）。点击站名或该行任一数值，可查看该站的奖牌命中率和队伍排名对比。三场网络赛可从表格上方的按钮进入。
+
 厦门站正式赛于 11 月 22 日 09:00–14:00 举行。前瞻收录 300 支正式队和 26 支打星队，可从赛站表点击“CCPC 厦门”，查看队员评分、网络赛排名、奖牌及两季战绩。[厦门站前瞻](https://junjiecharles.github.io/xcpc-sight/?series=2026-2027&view=preview&previewContest=ccpc-2026-xiamen) · [名单与来源核查](doc/season-2026-2027-preview.md#2026-11-19-厦门站前瞻)
 
 沈阳前瞻包含 415 队（400 正式、15 打星），暂时仅展示三场网络赛排名指标，保留成员 NOI／IOI 标记与两季历史战绩，名单来源只提供 PDF 手册。直达参数为 `?series=2026-2027&view=preview&previewContest=icpc-2026-shenyang`，名单与数据契约见[沈阳前瞻说明](doc/season-2026-2027-preview.md#2026-11-04-沈阳网络赛排名前瞻)。

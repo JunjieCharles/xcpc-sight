@@ -8,7 +8,7 @@ import {
   readQueryState,
   searchCompetitors,
   writeQueryState,
-} from "./data.mjs?v=20261207-123";
+} from "./data.mjs?v=20261209-124";
 import {
   buildDifficultyCurves,
   createProblemRatingStore,
@@ -19,7 +19,7 @@ import {
   readProblemRatingQuery,
   sortProblemRows,
   writeProblemRatingQuery,
-} from "./problem-rating.mjs?v=20261207-123";
+} from "./problem-rating.mjs?v=20261209-124";
 import {
   achievementDisplayParts,
   buildPreviewCutoffs,
@@ -42,14 +42,15 @@ import {
   searchPreviewTeams,
   sortPreviewTeams,
   writePreviewQuery,
-} from "./preview.mjs?v=20261207-123";
+} from "./preview.mjs?v=20261209-124";
 
 import {
-  createReviewStore, buildReviewAnalysis, reviewMetrics, sortReviewContests, selectReviewRows, readReviewQuery, writeReviewQuery,
-} from "./review.mjs?v=20261207-123";
+  createReviewStore, buildReviewAnalysis, reviewMetrics, reviewComparisonMetrics, reviewComparisonValues,
+  sortReviewContests, selectReviewRows, readReviewQuery, writeReviewQuery,
+} from "./review.mjs?v=20261209-124";
 
-import { loadQualification } from "./qualification.mjs?v=20261207-123";
-import { renderQualification } from "./qualification-view.mjs?v=20261207-123";
+import { loadQualification } from "./qualification.mjs?v=20261209-124";
+import { renderQualification } from "./qualification-view.mjs?v=20261209-124";
 
 const ROW_HEIGHT = 44;
 const OVERSCAN = 8;
@@ -72,7 +73,7 @@ const elements = {
   qualificationView: document.querySelector("#qualification-view"),
   reviewView: document.querySelector("#review-view"),
   reviewTitle: document.querySelector("#review-title"),
-  reviewContestSelect: document.querySelector("#review-contest-select"),
+  reviewNavigation: document.querySelector("#review-navigation"),
   reviewMetrics: document.querySelector("#review-metrics"),
   reviewAgreement: document.querySelector("#review-agreement"),
   reviewCoverage: document.querySelector("#review-coverage"),
@@ -1096,7 +1097,7 @@ function renderPreviewNavigation() {
     ...groups.online.map(button),
   );
   elements.previewRegionalNavigation.hidden = !groups.regional.length;
-  const table = node("table", { className: "preview-cutoff-table" }, [
+  const table = node("table", { className: "contest-navigation-table preview-cutoff-table" }, [
     node("caption", { text: "赛站前瞻 · 网络赛排名牌线" }),
     node("thead", {}, [node("tr", {}, ["赛站", "比赛日期", "承办学校", "正式队伍数", "捧杯线", "金牌线", "银牌线", "铜牌线"]
       .map(text => node("th", { scope: "col", text })))]),
@@ -1274,6 +1275,37 @@ function scheduleReviewRows() {
   state.reviewRenderFrame = requestAnimationFrame(renderReviewRows);
 }
 
+function renderReviewNavigation(review) {
+  const online = [];
+  const rows = [];
+  for (const contest of sortReviewContests(review.contests)) {
+    const preview = state.previews.find(p => p.id === contest.previewId);
+    const button = node("button", {
+      type: "button", "data-review-id": contest.id, "aria-pressed": "false",
+      text: previewShortTitle(preview), title: contest.title,
+    });
+    if (preview.contestStage !== "regional") {
+      online.push(button);
+      continue;
+    }
+    rows.push(node("tr", { "data-review-id": contest.id }, [
+      node("th", { scope: "row" }, [button]),
+      ...reviewComparisonValues(preview, contest).map(value =>
+        node("td", { text: value === null ? "—" : value.toFixed(3) })),
+    ]));
+  }
+  elements.reviewNavigation.replaceChildren();
+  if (online.length) elements.reviewNavigation.append(node("div", { className: "preview-online-navigation" }, [
+    node("span", { className: "preview-navigation-label", text: "网络赛复盘" }), ...online,
+  ]));
+  if (rows.length) elements.reviewNavigation.append(node("table", { className: "contest-navigation-table review-comparison-table" }, [
+    node("caption", { text: "赛站复盘 · 排名符合度（Spearman ρ）" }),
+    node("thead", {}, [node("tr", {}, ["赛站", ...reviewComparisonMetrics.map(metric => metric.title)]
+      .map(text => node("th", { scope: "col", text })))]),
+    node("tbody", {}, rows),
+  ]));
+}
+
 function renderReviewMetrics(metrics) {
   elements.reviewMetrics.replaceChildren(...metrics.map(metric => {
     const analysis = buildReviewAnalysis(state.preview, state.reviewContest, metric.id);
@@ -1329,7 +1361,9 @@ async function showReview(query = {}, updateUrl = false) {
   }
   const review = state.review ?? await reviewStore.getSeries(entry, state.previews);
   if (state.seriesEntry !== entry || state.view !== "review") return;
+  if (state.review !== review) renderReviewNavigation(review);
   state.review = review;
+  const previousContest = state.reviewContest;
   state.reviewContest = selectLatestContest(
     review.contests,
     query.reviewContest ?? state.reviewContest?.id,
@@ -1353,8 +1387,11 @@ async function showReview(query = {}, updateUrl = false) {
   elements.searchInput.placeholder = "输入学校、中文队名或成员姓名";
   renderSchoolControls();
   elements.reviewTitle.textContent = state.reviewContest.title;
-  elements.reviewContestSelect.replaceChildren(...sortReviewContests(review.contests).map(c => node("option", { value: c.id, text: c.title })));
-  elements.reviewContestSelect.value = state.reviewContest.id;
+  for (const button of elements.reviewNavigation.querySelectorAll("button[data-review-id]")) {
+    const selected = button.dataset.reviewId === state.reviewContest.id;
+    button.setAttribute("aria-pressed", String(selected));
+    button.closest("tr")?.classList.toggle("is-selected", selected);
+  }
   renderReviewMetrics(metrics);
   const analysis = state.reviewAnalysis;
   const coefficient = analysis.agreement.value === null
@@ -1374,7 +1411,7 @@ async function showReview(query = {}, updateUrl = false) {
   elements.status.hidden = true;
   elements.participantControls.hidden = false;
   elements.reviewView.hidden = false;
-  applySearch({ updateUrl: false, resetScroll: !updatingVisibleReview });
+  applySearch({ updateUrl: false, resetScroll: !updatingVisibleReview || previousContest !== state.reviewContest });
   setUrl(updateUrl ? "push" : "replace");
 }
 
@@ -2186,8 +2223,9 @@ elements.previewNavigation.addEventListener("click", event => {
 elements.reviewTab.addEventListener("click", () => {
   if (state.view !== "review") showReview({}, true).catch(showError);
 });
-elements.reviewContestSelect.addEventListener("change", () => {
-  showReview({ reviewContest: elements.reviewContestSelect.value }, true).catch(showError);
+elements.reviewNavigation.addEventListener("click", event => {
+  const id = event.target.closest("[data-review-id]")?.dataset.reviewId;
+  if (id && id !== state.reviewContest.id) showReview({ reviewContest: id }, true).catch(showError);
 });
 elements.reviewScroll.addEventListener("scroll", scheduleReviewRows, { passive: true });
 new ResizeObserver(scheduleReviewRows).observe(elements.reviewScroll);

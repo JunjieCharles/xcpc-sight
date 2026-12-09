@@ -6,7 +6,7 @@
   <meta name="description" content="XCPC rating 系列、比赛变化与参赛记录。">
   <title>XCPC Sight · Rating</title>
   <link rel="icon" type="image/svg+xml" sizes="any" href="./assets/xcpc-sight.svg">
-  <link rel="stylesheet" href="./styles.css?v=20261207-123">
+  <link rel="stylesheet" href="./styles.css?v=20261209-124">
 </head>
 <body>
   <a class="skip-link" href="#main">跳到主要内容</a>
@@ -121,11 +121,9 @@
       </section>
 
       <section id="review-view" hidden aria-labelledby="review-title">
+        <nav id="review-navigation" class="preview-navigation" aria-label="选择复盘比赛"></nav>
         <div class="section-heading">
           <div><p class="eyebrow">REVIEW</p><h2 id="review-title"></h2></div>
-          <div class="review-pickers">
-            <label><span>选择比赛</span><select id="review-contest-select" aria-label="选择复盘比赛"></select></label>
-          </div>
         </div>
         <div class="review-summary">
           <h3>各指标排名符合度 <small>Spearman ρ</small></h3>
@@ -225,6 +223,6 @@
   </main>
 
   <template id="error-template"><div class="error-panel"><h2>无法显示数据</h2><p></p><button type="button">重试</button></div></template>
-  <script type="module" src="./js/app.mjs?v=20261207-123"></script>
+  <script type="module" src="./js/app.mjs?v=20261209-124"></script>
 </body>
 </html>

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
-import { buildReviewAnalysis, reviewMetrics, sortReviewContests, medalPredictionAccuracy, spearmanRho, validateReview, createReviewStore,
+import { buildReviewAnalysis, reviewMetrics, reviewComparisonValues, sortReviewContests, medalPredictionAccuracy, spearmanRho, validateReview, createReviewStore,
   selectReviewRows, sortReviewRows, readReviewQuery, writeReviewQuery } from "../static/js/review.mjs";
 import { buildPreviewPower, previewPowerMetricIds, validatePreview, createPreviewStore, readPreviewQuery, writePreviewQuery } from "../static/js/preview.mjs";
 import { clearJsonCache, validateIndex } from "../static/js/data.mjs";
@@ -62,6 +62,16 @@ test("review menu uses Beijing dates and ICPC precedes later-starting CCPC on th
   const input = [later, ccpc, icpc];
   assert.deepEqual(sortReviewContests(input), [icpc, ccpc, later]);
   assert.deepEqual(input, [later, ccpc, icpc]);
+});
+
+test("station comparison leaves unavailable and undefined coefficients empty", () => {
+  const p = { ...preview, powerMetrics: ["xcpcrating"] };
+  const inactive = { ...contest, teams: contest.teams.map(t => ({ ...t, hasActivity: false })) };
+  assert.deepEqual(reviewComparisonValues(p, inactive), [null, null, null, null, null]);
+  assert.deepEqual(reviewComparisonValues(p, contest), [
+    buildReviewAnalysis(p, contest).agreement.value, null,
+    buildReviewAnalysis(p, contest, "xcpcrating").agreement.value, null, null,
+  ]);
 });
 
 test("medal precision counts exact bands, ties, no predictions and missing metric cohorts", () => {
@@ -437,6 +447,8 @@ test("regional reviews preserve preview power and compare only its constituent m
   for (const p of regionalPreviews) {
     const c = doc.contests.find(c => c.previewId === p.id);
     const original = structuredClone(p);
+    assert.deepEqual(reviewComparisonValues(p, c).map(v => v.toFixed(3)),
+      ["power", "onlineRanks", "xcpcrating", "xcpcElo", "currentSeason"].map(id => expected[c.id][id][1].toFixed(3)));
     const [activeCount, fileId] = results[c.id];
     assert.equal(c.source.fileId, fileId);
     assert.equal(c.source.url, `https://rl.algoux.cn/ranklist/${c.id}`);
