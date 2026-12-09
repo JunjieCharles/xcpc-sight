@@ -368,7 +368,7 @@ test('contest time visibility validates booleans and resets on contest switches'
   }
 });
 
-test('Xian publication contains only roster identities and independently calculated five-dimensional power', async () => {
+test('Xian uses four power dimensions and keeps its pre-contest ratings', async () => {
   const preview = validatePreview(await xian());
   assert.equal(preview.teams.length, 418);
   const official = preview.teams.filter(t => !t.excluded);
@@ -377,9 +377,12 @@ test('Xian publication contains only roster identities and independently calcula
   assert.equal(preview.teams.flatMap(t => t.members).length, 1253);
   assert.equal(official.flatMap(t => t.members).length, 1208);
   assert.deepEqual(preview.onlineContests.map(c => c.title), ['ICPC1', 'ICPC2', 'CCPC']);
-  assert.deepEqual(previewPowerMetricIds(preview), ['xcpcrating', 'xcpcElo', 'previousSeason', 'currentSeason', 'onlineRanks']);
+  assert.deepEqual(previewPowerMetricIds(preview), ['xcpcrating', 'xcpcElo', 'currentSeason', 'onlineRanks']);
+  assert.equal(preview.snapshotDate, '2026-10-14');
+  assert.equal(preview.sourceSnapshots.currentSeason, '2026-09-19T13:00:00+08:00');
+  assert.ok(preview.metricSources.some(s => s.id === 'previousSeason'));
   const power = buildPreviewPower(preview.teams, undefined, preview.powerMetrics);
-  assert.ok([...power.values()].every(p => p.counts.length === 5));
+  assert.ok([...power.values()].every(p => p.counts.length === 4));
   const first = preview.teams.find(t => t.name === '遥不可及' && t.school === '清华大学');
   assert.deepEqual(first.onlineRanks, [2, 28, 20]);
   for (const source of preview.metricSources) assert.ok(Date.parse(preview.sourceSnapshots[source.id]) < Date.parse(preview.sortAt));
@@ -442,6 +445,7 @@ test('preview medal colors use independently rounded quotas and global competiti
   for (const metric of previewPowerMetricIds(chengdu)) assert.equal(classify(metric, 1, 319, false, 'regional', previewPowerMetricIds(chengdu)), ' preview-medal-gold');
   const xianPreview = validatePreview(await xian());
   assert.equal(xianPreview.contestStage, 'regional');
+  assert.equal(classify('previousSeason', 1, 403, false, xianPreview.contestStage, previewPowerMetricIds(xianPreview)), '');
   assert.equal(classify('power', 1, 403, false, xianPreview.contestStage), ' preview-medal-gold');
   for (const file of ['2026-2027', 'icpc-2026-preliminary-2', 'ccpc-2026-preliminary']) {
     const preview = validatePreview(JSON.parse(await readFile(new URL('../static/data/previews/' + file + '.json', import.meta.url), 'utf8')));

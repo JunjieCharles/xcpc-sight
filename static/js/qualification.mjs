@@ -1,6 +1,6 @@
 // Qualification uses official results; pending stations can also show a preview.
-import { fetchJson, resolveDataUrl } from "./data.mjs?v=20261206-122";
-import { applyStationForecasts, forecastOutlooks } from "./qualification-forecast.mjs?v=20261206-122";
+import { fetchJson, resolveDataUrl } from "./data.mjs?v=20261207-123";
+import { applyStationForecasts, forecastOutlooks } from "./qualification-forecast.mjs?v=20261207-123";
 
 export const ecfForecastOutlooks = {
   safe: forecastOutlooks.safe,

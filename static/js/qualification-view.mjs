@@ -1,6 +1,6 @@
-import { buildQualification, cellPresentation, ecfForecastOutlooks, wfForecastOutlooks, qualificationDuplicateLabel, qualificationRegionEdges, stationSize } from "./qualification.mjs?v=20261206-122";
-import { buildCcpcfQualification, ccpcfRegionEdges } from "./ccpcf-qualification.mjs?v=20261206-122";
-import { forecastOutlooks } from "./qualification-forecast.mjs?v=20261206-122";
+import { buildQualification, cellPresentation, ecfForecastOutlooks, wfForecastOutlooks, qualificationDuplicateLabel, qualificationRegionEdges, stationSize } from "./qualification.mjs?v=20261207-123";
+import { buildCcpcfQualification, ccpcfRegionEdges } from "./ccpcf-qualification.mjs?v=20261207-123";
+import { forecastOutlooks } from "./qualification-forecast.mjs?v=20261207-123";
 
 function el(tag, className = "", text = "") {
   const element = document.createElement(tag);
