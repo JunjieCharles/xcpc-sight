@@ -110,16 +110,24 @@ test('preview navigation: desktop/mobile, dates, hosts, public rows, switching a
       await evaluate('window.scrollTo(0, 0)');
       assert.deepEqual(await evaluate(`Array.from(document.querySelectorAll('tr[data-preview-id="ccpc-2026-changchun"] .preview-cutoff-value'), el => el.textContent)`), ['10', '84', '252', '576']);
       assert.equal(await evaluate(`document.querySelectorAll('#preview-online-navigation button').length`), 3);
-      assert.deepEqual(await evaluate(`Array.from(document.querySelectorAll('.preview-official-count'), el => el.textContent)`), ['403', '300', '319', '369', '332', '300', '401', '300', '300', '361', '398']);
+      assert.deepEqual(await evaluate(`Array.from(document.querySelectorAll('.preview-official-count'), el => el.textContent)`), ['403', '300', '319', '369', '332', '300', '401', '300', '300', '361', '398', '115']);
       assert.equal(await evaluate(`document.querySelectorAll('.preview-cutoff-table thead th').length`), 8);
       assert.deepEqual(await evaluate(`Array.from(document.querySelectorAll('.preview-cutoff-table tbody tr[data-preview-id]'), el => el.dataset.previewId)`),
         ['icpc-2026-xian', 'ccpc-2026-changchun', 'icpc-2026-chengdu', 'icpc-2026-wuhan',
-          'icpc-2026-nanjing', 'ccpc-2026-leshan', 'icpc-2026-shenyang', 'ccpc-2026-jingzhou', 'ccpc-2026-xiamen', 'icpc-2026-shanghai', 'icpc-2026-nanchang']);
+          'icpc-2026-nanjing', 'ccpc-2026-leshan', 'icpc-2026-shenyang', 'ccpc-2026-jingzhou', 'ccpc-2026-xiamen', 'icpc-2026-shanghai', 'icpc-2026-nanchang', 'icpc-2026-hongkong']);
       assert.deepEqual(await evaluate(`Array.from(document.querySelectorAll('.preview-cutoff-table tbody tr'), el => [el.cells[1].textContent, el.cells[2].textContent])`),
         [['2026-10-18', '西北工业大学'], ['2026-10-18', '东北师范大学'],
           ['2026-10-25', '电子科技大学'], ['2026-11-01', '武汉大学'],
           ['2026-11-08', '南京航空航天大学'], ['2026-11-08', '乐山师范学院'],
-          ['2026-11-15', '东北大学'], ['2026-11-15', '长江大学'], ['2026-11-22', '厦门大学'], ['2026-12-06', '上海大学'], ['2026-12-20', '江西师范大学']]);
+          ['2026-11-15', '东北大学'], ['2026-11-15', '长江大学'], ['2026-11-22', '厦门大学'], ['2026-12-06', '上海大学'], ['2026-12-20', '江西师范大学'], ['2027-01-10', '香港大学']]);
+      const hongkong = 'tr[data-preview-id="icpc-2026-hongkong"]';
+      assert.deepEqual(await evaluate(`Array.from(document.querySelectorAll('${hongkong} .preview-cutoff-value'), el => el.textContent)`), ['21', '129', '367', '805']);
+      await evaluate(`document.querySelector('${hongkong} th').click()`);
+      await waitFor(current('icpc-2026-hongkong'));
+      await waitFor(`document.querySelector('#preview-team-source a')?.href === 'https://uep.pintia.cn/icpc-reg/examGroups/2092453914105032704/publicTeams'`);
+      const heading = await evaluate(`document.querySelector('#preview-head').textContent`);
+      assert.match(heading, /网络赛排名/);
+      assert.doesNotMatch(heading, /综合战力|Rating|Elo|奖牌/);
       const nanchang = 'tr[data-preview-id="icpc-2026-nanchang"]';
       assert.deepEqual(await evaluate(`Array.from(document.querySelectorAll('${nanchang} .preview-cutoff-value'), el => el.textContent)`), ['5', '101', '276', '691']);
       await evaluate(`document.querySelector('${nanchang} th').click()`);

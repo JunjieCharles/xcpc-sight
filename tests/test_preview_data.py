@@ -462,6 +462,40 @@ def test_nanchang_provisional_roster_and_post_shanghai_metrics() -> None:
             assert rank == min((r for r in ranks if r is not None), default=None)
 
 
+def test_hongkong_online_only_public_roster() -> None:
+    from scripts.preview_roster import online_rank_index
+
+    static = Path(__file__).resolve().parents[1] / "static"
+    roster = generator.load_json(static / "data/rosters/icpc-2026-hongkong.json")
+    preview = generator.load_json(static / "data/previews/icpc-2026-hongkong.json")
+    assert preview["teamSource"]["url"] == roster["source"]["url"]
+    assert preview["onlineRanksOnly"] and preview["powerMetrics"] == ["onlineRanks"]
+    assert preview["metricSources"] == []
+    assert preview["matchingSummary"] == {"members": 345}
+    teams = preview["teams"]
+    assert len(teams) == 115 and len({t["school"] for t in teams}) == 108
+    assert sum(any(t["onlineRanks"]) for t in teams) == 97
+    assert roster["teams"] == [
+        dict(school=t["school"], name=t["name"], excluded=False,
+             members=[m["name"] for m in t["members"]]) for t in teams
+    ]
+    assert roster["teams"][0]["members"] == ["李扬帆", "曾子轩", "林伟熙"]
+    assert roster["teams"][16]["members"] == ["关智谦", "Sujal Khadka", "Zhansaya Makhambetaliyeva"]
+    normalizer = generator.load_normalizer(static.parent / "config/school-aliases.json")
+    series = generator.load_json(static / "data/series/2026-2027.json")
+    index = online_rank_index(series, normalizer, preview["sortAt"])
+    for team in teams:
+        assert not team["excluded"] and not team["ratings"]
+        assert len(team["members"]) == 3
+        for member in team["members"]:
+            key = (normalizer.school(team["school"]), normalizer.member(member["name"]))
+            assert member["onlineRanks"] == index.get(key, [None, None, None])
+            assert not member["ratings"]
+        for i, rank in enumerate(team["onlineRanks"]):
+            values = [m["onlineRanks"][i] for m in team["members"]]
+            assert rank == min((v for v in values if v is not None), default=None)
+
+
 def test_default_publication_includes_all_preview_snapshots() -> None:
     from scripts.generate_static_data import preview_specs
 
@@ -470,10 +504,10 @@ def test_default_publication_includes_all_preview_snapshots() -> None:
         "icpc-2026-preliminary-1", "icpc-2026-preliminary-2", "ccpc-2026-preliminary",
         "icpc-2026-xian", "ccpc-2026-changchun", "icpc-2026-chengdu", "icpc-2026-wuhan",
         "ccpc-2026-leshan", "icpc-2026-nanjing", "icpc-2026-shenyang", "ccpc-2026-jingzhou",
-        "ccpc-2026-xiamen", "icpc-2026-shanghai", "icpc-2026-nanchang",
+        "ccpc-2026-xiamen", "icpc-2026-shanghai", "icpc-2026-nanchang", "icpc-2026-hongkong",
     ]
     assert [len(document["teams"]) for document in documents] == [
-        2535, 2636, 2173, 418, 336, 328, 438, 348, 374, 416, 321, 326, 390, 417,
+        2535, 2636, 2173, 418, 336, 328, 438, 348, 374, 416, 321, 326, 390, 417, 115,
     ]
     for document in documents[:2]:
         matches = [
