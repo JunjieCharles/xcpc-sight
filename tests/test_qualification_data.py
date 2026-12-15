@@ -132,7 +132,7 @@ def test_pending_icpc_size_uses_the_official_roster():
     assert shanghai["effectiveCount"] == 360
     nanchang = next(s for s in snapshot["stations"] if s["title"] == "南昌")
     roster = json.loads((root / "static/data/previews/icpc-2026-nanchang.json").read_text("utf-8"))
-    assert nanchang["officialCount"] == sum(not team["excluded"] for team in roster["teams"]) == 398
+    assert nanchang["officialCount"] == sum(not team["excluded"] for team in roster["teams"]) == 397
     assert nanchang["source"]["url"] == roster["teamSource"]["url"]
     assert nanchang["status"] == "pending" and nanchang["teams"] == []
     assert nanchang["previewId"] == roster["id"]

@@ -417,7 +417,7 @@ def test_shanghai_manual_identities_and_precontest_sources() -> None:
     assert preview["medalSources"]["addedContestIds"] == []
 
 
-def test_nanchang_provisional_roster_and_post_shanghai_metrics() -> None:
+def test_nanchang_public_roster_and_precontest_metrics() -> None:
     from scripts.preview_roster import online_rank_index
 
     static = Path(__file__).resolve().parents[1] / "static"
@@ -431,20 +431,29 @@ def test_nanchang_provisional_roster_and_post_shanghai_metrics() -> None:
         dict(school=t["school"], name=t["name"], excluded=t["excluded"],
              members=[m["name"] for m in t["members"]]) for t in preview["teams"]
     ]
-    assert rows[1]["members"][-1] == "Naranbat Munkh-erdene"
-    assert rows[15]["excluded"] and rows[15]["name"] == "🤯📃😡🖥️🐷🍔"
-    assert not rows[20]["excluded"] and "3519*2" in rows[20]["name"]
-    assert rows[323]["members"] == ["林川翔"]
-    assert preview["matchingSummary"] == dict(members=1249, currentSeason=1144, previousSeason=611,
-                                              xcpcrating=1175, xcpcElo=1190, cpcfinder=1001)
+    assert source["pdfPages"] == [1, 13]
+    assert preview["snapshotDate"] == "2026-12-15"
+    assert len(rows) == 417 and sum(t["excluded"] for t in rows) == 20
+    assert rows[0]["excluded"] and rows[0]["name"] == "CMU-Team 4"
+    assert rows[1]["school"] == rows[2]["school"] == "Huawei"
+    assert rows[3]["members"][-1] == "Naranbat Munkh-erdene"
+    assert rows[70]["members"] == ["钟卓远", "陈顾然", "程君豪"]
+    assert rows[336]["members"][1] == "HALIM PUTRA WIDJAJA"
+    assert rows[16]["excluded"] and rows[16]["name"] == "🤯📃😡🖥️🐷🍔"
+    assert not rows[21]["excluded"] and "3519*2" in rows[21]["name"]
+    assert rows[318]["members"] == ["林川翔"]
+    assert preview["matchingSummary"] == dict(members=1249, currentSeason=1143, previousSeason=609,
+                                              xcpcrating=1173, xcpcElo=1193, cpcfinder=1026)
     assert preview["powerMetrics"] == ["xcpcrating", "xcpcElo", "currentSeason", "onlineRanks"]
-    assert preview["sourceSnapshots"]["xcpcrating"] == "2026-12-06T12:03:11.122498+00:00"
+    assert preview["sourceSnapshots"]["xcpcrating"] == "2026-12-12T14:48:40.465399+00:00"
     assert preview["sourceSnapshots"]["xcpcElo"] == "2026-12-06T11:56:45.641Z"
     assert preview["sourceSnapshots"]["currentSeason"] == "2026-12-06T09:00:00+08:00"
-    assert preview["medalSources"]["addedContestIds"] == ["icpc2026shanghai"]
-    assert len(preview["medalSources"]["cpcfinderCoveredContestIds"]) == 9
+    assert preview["medalSources"]["addedContestIds"] == []
+    covered = preview["medalSources"]["cpcfinderCoveredContestIds"]
+    assert len(covered) == 10 and "icpc2026shanghai" in covered
     history = [h for t in preview["teams"] for h in t["currentSeasonHistory"]]
     assert len(history) == 701
+    assert sum(len(t["previousSeasonHistory"]) for t in preview["teams"]) == 848
     assert sum(h["contestId"] == "icpc2026shanghai" for h in history) == 53
     normalizer = generator.load_normalizer(static.parent / "config/school-aliases.json")
     series = generator.load_json(static / "data/series/2026-2027.json")

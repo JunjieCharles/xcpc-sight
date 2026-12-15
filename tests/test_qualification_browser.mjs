@@ -91,7 +91,7 @@ test("qualification tabs, deep links, filters and shared responsive layout", { s
             ["综合战力", "XCPC Rating", "XCPC Elo", "本赛季 Rating", "网络赛排名"]);
           assert.equal(await evaluate("document.querySelectorAll('#qualification-view [class*=qualification-pressure-]').length"), 0);
           const colors = "['safe','school-risk','uncertain','displaced','duplicate'].map(kind => document.querySelectorAll('td[data-role=selected].qualification-' + kind).length)";
-          assert.deepEqual(await evaluate(colors), mode === "wf" ? [4, 0, 2, 2, 0] : [74, 79, 54, 12, 11]);
+          assert.deepEqual(await evaluate(colors), mode === "wf" ? [4, 0, 2, 2, 0] : [74, 80, 55, 11, 10]);
           assert.deepEqual(await evaluate("[...document.querySelectorAll('td.qualification-safe .qualification-badge')].map(tag => tag.textContent)"),
             Array(mode === "wf" ? 4 : 74).fill("确定出线"));
           await evaluate(`${controls}.querySelectorAll('button')[3].click()`);
@@ -199,9 +199,9 @@ test("qualification tabs, deep links, filters and shared responsive layout", { s
         if (mode === "ecf") {
           const header = title => `[...document.querySelectorAll('thead th')].find(e => e.querySelector('.qualification-station-title')?.textContent === '${title}').textContent`;
           assert.match(await evaluate(header("上海")), /上海.*360 队.*12-06/);
-          assert.match(await evaluate(header("南昌")), /南昌.*正式名单 398 队/);
+          assert.match(await evaluate(header("南昌")), /南昌.*正式名单 397 队/);
           assert.equal(await evaluate("document.querySelector('.qualification-key.qualification-displaced').textContent"), "按前瞻本队将被挤出");
-          assert.equal(await evaluate("document.querySelectorAll('td.qualification-forecast-qualified').length"), 30);
+          assert.equal(await evaluate("document.querySelectorAll('td.qualification-forecast-qualified').length"), 29);
           assert.equal(await evaluate("document.querySelectorAll('td[data-role=selected]').length"), 230);
           assert.deepEqual(await evaluate("[15, 16, 20, 21].map(n => document.querySelector('.qualification-table tbody tr:nth-child(' + n + ') td .qualification-team-name').textContent)"),
             ["路边大狗疯狂撕咬", "大家觉得呢？", "面包", "SYSU_ucup-team7102"]);

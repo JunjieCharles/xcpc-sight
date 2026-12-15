@@ -436,7 +436,7 @@ test("Nanchang forecast switches metrics without moving the actual WF or ECF bou
   const read = path => JSON.parse(fs.readFileSync(new URL(path, import.meta.url)));
   const snapshot = read("../static/data/qualification/2026-2027.json");
   const preview = read("../static/data/previews/icpc-2026-nanchang.json");
-  for (const [mode, expectedSlots] of [["wf", [3, 3, 3, 2, 3]], ["ecf", [30, 37, 31, 28, 31]]]) {
+  for (const [mode, expectedSlots] of [["wf", [3, 3, 3, 2, 3]], ["ecf", [29, 30, 31, 28, 31]]]) {
     const baseline = buildQualification(snapshot, mode);
     const greenPositions = model => new Set([...model.cells].filter(([, cell]) =>
       cell.role === "selected" && cellPresentation(cell, mode).className === "safe").map(([id]) => id));
@@ -445,8 +445,8 @@ test("Nanchang forecast switches metrics without moving the actual WF or ECF bou
     for (const [index, metric] of ["power", ...preview.powerMetrics].entries()) {
       const model = buildQualification(snapshot, mode, [preview], metric);
       const station = model.stations.find(s => s.previewId === preview.id);
-      assert.equal(station.entries.length, mode === "wf" ? 237 : 398);
-      assert.equal(new Set(station.entries.map(t => t.schoolKey)).size, 237);
+      assert.equal(station.entries.length, mode === "wf" ? 236 : 397);
+      assert.equal(new Set(station.entries.map(t => t.schoolKey)).size, 236);
       assert.deepEqual(model.current, baseline.current);
       assert.equal(model.boundaryRow, baseline.boundaryRow);
       const greens = greenPositions(model);
@@ -454,7 +454,7 @@ test("Nanchang forecast switches metrics without moving the actual WF or ECF bou
       if (index === 0) {
         forecastGreens = greens;
         assert.equal(greens.size, mode === "wf" ? 4 : 74);
-        assert.equal([...greens].filter(id => model.cells.get(id).countedAt === "南昌").length, mode === "wf" ? 1 : 7);
+        assert.equal([...greens].filter(id => model.cells.get(id).countedAt === "南昌").length, mode === "wf" ? 1 : 8);
       } else {
         assert.deepEqual(greens, forecastGreens);
       }
