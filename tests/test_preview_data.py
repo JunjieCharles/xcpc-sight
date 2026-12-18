@@ -417,7 +417,7 @@ def test_shanghai_manual_identities_and_precontest_sources() -> None:
     assert preview["medalSources"]["addedContestIds"] == []
 
 
-def test_nanchang_public_roster_and_precontest_metrics() -> None:
+def test_nanchang_manual_and_precontest_metrics() -> None:
     from scripts.preview_roster import online_rank_index
 
     static = Path(__file__).resolve().parents[1] / "static"
@@ -431,7 +431,8 @@ def test_nanchang_public_roster_and_precontest_metrics() -> None:
         dict(school=t["school"], name=t["name"], excluded=t["excluded"],
              members=[m["name"] for m in t["members"]]) for t in preview["teams"]
     ]
-    assert source["pdfPages"] == [1, 13]
+    assert source["pdfPages"] == [21, 33]
+    assert source["url"] == "./sources/icpc-2026-nanchang-manual.pdf"
     assert preview["snapshotDate"] == "2026-12-15"
     assert len(rows) == 417 and sum(t["excluded"] for t in rows) == 20
     assert rows[0]["excluded"] and rows[0]["name"] == "CMU-Team 4"

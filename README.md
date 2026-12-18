@@ -2,7 +2,7 @@
 
 香港站纯网络赛版前瞻收录 108 所学校的 115 支队伍，其中 97 队匹配到至少一场网络赛成绩。香港大学暂定于北京时间 2027 年 1 月 10 日 09:00–14:00 举行正式赛。[香港站前瞻](https://junjiecharles.github.io/xcpc-sight/?series=2026-2027&view=preview&previewContest=icpc-2026-hongkong) · [名单与指标来源](doc/season-2026-2027-preview.md#2026-12-13-香港站纯网络赛排名前瞻)
 
-ICPC 南昌站拟于北京时间 12 月 20 日 09:00–14:00 在江西师范大学举行。完整前瞻收录 12 月 15 日公示的 397 支正式队和 20 支打星队。综合战力使用上海赛后的 XCPC Rating、XCPC Elo、本赛季 Rating 和三场网络赛名次，队伍历史与奖牌已补入上海成绩。[南昌站前瞻](https://junjiecharles.github.io/xcpc-sight/?series=2026-2027&view=preview&previewContest=icpc-2026-nanchang) · [名单与指标来源](doc/season-2026-2027-preview.md#2026-12-15-南昌站公示名单与完整前瞻)
+ICPC 南昌站将于北京时间 12 月 20 日 09:00–14:00 在江西师范大学举行。完整前瞻按[正式参赛手册](static/sources/icpc-2026-nanchang-manual.pdf)收录 397 支正式队和 20 支打星队。综合战力使用上海赛后的 XCPC Rating、XCPC Elo、本赛季 Rating 和三场网络赛名次，队伍历史与奖牌已补入上海成绩。[南昌站前瞻](https://junjiecharles.github.io/xcpc-sight/?series=2026-2027&view=preview&previewContest=icpc-2026-nanchang) · [名单与指标来源](doc/season-2026-2027-preview.md#2026-12-18-南昌站正式手册与完整前瞻)
 
 上海站 361 支正式队全部计入赛季 Rating，360 支过题。复盘可按五项赛前指标对照实际名次和金银铜奖。名额盘点已采用上海正式成绩。[上海单场 Rating](https://junjiecharles.github.io/xcpc-sight/?series=2026-2027&contest=icpc2026shanghai) · [上海赛后复盘](https://junjiecharles.github.io/xcpc-sight/?series=2026-2027&view=review&reviewContest=icpc2026shanghai)
 
