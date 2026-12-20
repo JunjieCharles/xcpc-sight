@@ -233,7 +233,9 @@ export function validatePreview(document) {
     if (teamIds.has(team.id)) fail(`${path}.id`, "duplicate team id");
     teamIds.add(team.id);
     array(team.members, `${path}.members`);
-    if (!team.members.length) fail(`${path}.members`, "expected at least one member");
+    if (!team.members.length && !(document.id === "icpc-2026-hongkong" && team.excluded)) {
+      fail(`${path}.members`, "expected at least one member");
+    }
     for (const field of ["currentSeasonHistory", "previousSeasonHistory"]) {
       if (team[field] === undefined) continue;
       array(team[field], `${path}.${field}`);

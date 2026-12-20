@@ -4,6 +4,7 @@ import test from "node:test";
 import { runInNewContext } from "node:vm";
 
 import {
+  buildPreviewCutoffs,
   buildPreviewPower,
   previewOfficialTeamCount,
   normalizedLseRating,
@@ -30,6 +31,28 @@ test("official team count includes unmatched teams and uses summary counts", asy
     const preview = JSON.parse(await readFile(new URL(`../static/data/previews/${id}.json`, import.meta.url), "utf8"));
     assert.equal(previewOfficialTeamCount(preview), expected);
   }
+});
+
+test("Hong Kong handbook teams without names are starred and leave cutoffs unchanged", async () => {
+  const preview = JSON.parse(await readFile(
+    new URL("../static/data/previews/icpc-2026-hongkong.json", import.meta.url), "utf8",
+  ));
+  const official = preview.teams.filter(team => !team.excluded);
+  const entry = {
+    id: "hkoi1", name: "HKOI 1", school: "Hong Kong Olympiad in Informatics",
+    sourceIndex: official.length, excluded: true, members: [], onlineRanks: [null, null, null],
+    ratings: Object.fromEntries(preview.metricSources.map(({ id }) => [id, null])),
+    medals: { gold: 0, silver: 0, bronze: 0 },
+  };
+  const sample = { ...preview, teams: [...official, entry] };
+  validatePreview(sample);
+  assert.deepEqual(searchPreviewTeams(sample.teams, "HKOI", [], "starred"), [entry]);
+  assert.equal(previewOfficialTeamCount(sample), official.length);
+  assert.deepEqual(buildPreviewCutoffs(sample), buildPreviewCutoffs({ teams: official }));
+  assert.throws(() => validatePreview({ ...sample, id: "other" }), /at least one member/);
+  assert.throws(() => validatePreview({
+    ...sample, teams: [...official, { ...entry, excluded: false }],
+  }), /at least one member/);
 });
 
 test("loads all published previews from the index and preserves contest selection", async () => {

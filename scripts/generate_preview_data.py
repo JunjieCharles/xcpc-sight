@@ -62,6 +62,27 @@ class RegisteredTeam:
     excluded: bool = False
 
 
+def with_hongkong_handbook_teams(teams: list[RegisteredTeam]) -> list[RegisteredTeam]:
+    """Supplement the public roster with the five starred entries on handbook pp. 5–6."""
+    identities = (
+        ("Carnegie Mellon University", "CMU2026-Team4"),
+        ("Hong Kong Olympiad in Informatics", "HKOI 1"),
+        ("Hong Kong Olympiad in Informatics", "HKOI 2"),
+        ("Hong Kong Olympiad in Informatics", "HKOI 3"),
+        ("Macao Olympiad in Informatics", "MOI"),
+    )
+    result = list(teams)
+    positions = {(team.school, team.name): i for i, team in enumerate(teams)}
+    for school, name in identities:
+        index = positions.get((school, name), len(result))
+        entry = RegisteredTeam(index, name, school, (), excluded=True)
+        if index == len(result):
+            result.append(entry)
+        else:
+            result[index] = entry
+    return result
+
+
 class PersonIndex:
     def __init__(
         self, records: list[PersonRecord], normalizer: DefaultNormalizer,
@@ -401,6 +422,8 @@ def build_document(args: argparse.Namespace) -> dict[str, object]:
         from scripts.preview_roster import parse_identity_roster
 
         registered_teams = parse_identity_roster(load_json(args.teams))
+        if args.preview_id == "icpc-2026-hongkong":
+            registered_teams = with_hongkong_handbook_teams(registered_teams)
     else:
         raw_teams = load_json(args.teams)
         registered_teams = parse_pintia_teams(raw_teams) if pintia else [
@@ -552,6 +575,8 @@ def build_document(args: argparse.Namespace) -> dict[str, object]:
         },
         "teams": teams,
     }
+    if args.preview_id == "icpc-2026-hongkong" and team_format == "roster":
+        document["teamSource"]["note"] += " 手册另列的 5 队按打星展示，不列队员。"
     if quotas := fixed_medal_quotas(args.preview_id):
         document["medalQuotas"] = quotas
     if args.current_series:

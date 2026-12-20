@@ -472,6 +472,26 @@ def test_nanchang_manual_and_precontest_metrics() -> None:
             assert rank == min((r for r in ranks if r is not None), default=None)
 
 
+def test_hongkong_handbook_supplement_preserves_public_roster() -> None:
+    from scripts.preview_roster import parse_identity_roster
+
+    path = Path(__file__).parents[1] / "static/data/rosters/icpc-2026-hongkong.json"
+    public = parse_identity_roster(generator.load_json(path))
+    teams = generator.with_hongkong_handbook_teams(public)
+    assert len(public) == 115 and teams[:115] == public
+    assert len(teams) == 120 and sum(len(t.members) for t in teams) == 345
+    assert [t.source_index for t in teams] == list(range(120))
+    assert [(t.school, t.name) for t in teams if t.excluded] == [
+        ("Carnegie Mellon University", "CMU2026-Team4"),
+        ("Hong Kong Olympiad in Informatics", "HKOI 1"),
+        ("Hong Kong Olympiad in Informatics", "HKOI 2"),
+        ("Hong Kong Olympiad in Informatics", "HKOI 3"),
+        ("Macao Olympiad in Informatics", "MOI"),
+    ]
+    assert all(t.members == () for t in teams[115:])
+    assert generator.with_hongkong_handbook_teams(teams) == teams
+
+
 def test_hongkong_online_only_public_roster() -> None:
     from scripts.preview_roster import online_rank_index
 
