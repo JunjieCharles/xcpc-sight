@@ -11,12 +11,13 @@ const preview = validatePreview(await read("./fixtures/review/preview.json"));
 const review = validateReview(await read("./fixtures/review/results.json"), [preview]);
 const contest = review.contests[0];
 const byId = analysis => Object.fromEntries(analysis.rows.map(t => [t.id, t]));
-const regionalPreviews = await Promise.all(["icpc-2026-xian", "ccpc-2026-changchun", "icpc-2026-chengdu", "icpc-2026-wuhan", "icpc-2026-nanjing", "ccpc-2026-leshan", "icpc-2026-shenyang", "ccpc-2026-jingzhou", "ccpc-2026-xiamen", "icpc-2026-shanghai"]
+const regionalPreviews = await Promise.all(["icpc-2026-xian", "ccpc-2026-changchun", "icpc-2026-chengdu", "icpc-2026-wuhan", "icpc-2026-nanjing", "ccpc-2026-leshan", "icpc-2026-shenyang", "ccpc-2026-jingzhou", "ccpc-2026-xiamen", "icpc-2026-shanghai", "icpc-2026-nanchang"]
   .map(async id => validatePreview(await read(`../static/data/previews/${id}.json`))));
 
 test("Regional reviews cover the final official rosters", async () => {
   const doc = await read("../static/data/reviews/2026-2027.json");
   for (const [id, count, active, medals, edges, sha] of [
+    ["icpc2026nanchang", 397, 397, [40, 80, 120], [40, 120, 240], "6d424b0ecf31bc2913794e675c025f58f2cf4859f3cfe76b054a74d03c766b3d"],
     ["icpc2026shanghai", 361, 361, [36, 72, 108], [36, 108, 216], "935007ef49c17198d51b67d1af449a6d423941a7e4ffb555ce2affd9baf6aa00"],
     ["ccpc2026xiamen", 300, 300, [30, 60, 90], [30, 90, 180], "2e99b8e72d9ed1474afee2156feaad5187669a505fd445d8fc855551ca498f54"],
     ["icpc2026shenyang", 401, 401, [40, 81, 119], [40, 120, 240], "71bf9079b565ffa843b945bd9bb90b53e53e2b8eefd3297c460f81c875dac1f5"],
@@ -30,7 +31,13 @@ test("Regional reviews cover the final official rosters", async () => {
     assert.equal(c.source.sha256, sha);
     assert.deepEqual(new Set(c.teams.map(t => t.previewTeamId)), new Set(p.teams.filter(t => !t.excluded).map(t => t.id)));
     assert.deepEqual(["gold", "silver", "bronze"].map(m => c.teams.filter(t => t.actualMedal === m).length), medals);
+    // The SRK fixes the bronze count even though the last medal rank is tied.
+    if (id === "icpc2026nanchang") {
+      assert.deepEqual(c.teams.filter(t => t.actualRank === 240).map(t => [t.resultTeamId, t.actualMedal]),
+        [["366", "bronze"], ["392", null]]);
+    }
     for (const t of c.teams) {
+      if (id === "icpc2026nanchang" && t.actualRank === 240) continue;
       assert.equal(t.actualMedal, t.actualRank === null ? null : t.actualRank <= edges[0] ? "gold"
         : t.actualRank <= edges[1] ? "silver" : t.actualRank <= edges[2] ? "bronze" : null);
     }
@@ -342,7 +349,7 @@ test("published second preliminary joins all teams and compares all seven pre-co
   const p = validatePreview(await read("../static/data/previews/icpc-2026-preliminary-2.json"));
   const ccpc = validatePreview(await read("../static/data/previews/ccpc-2026-preliminary.json"));
   const r = validateReview(await read("../static/data/reviews/2026-2027.json"), [first, p, ccpc, ...regionalPreviews]);
-  assert.deepEqual(r.contests.map(c => c.id), ["icpc2026preliminary-1", "icpc2026preliminary-2", "ccpc2026preliminary", "icpc2026xi_an", "ccpc2026changchun", "icpc2026chengdu", "icpc2026wuhan", "icpc2026nanjing", "ccpc2026leshan", "icpc2026shenyang", "ccpc2026jingzhou", "ccpc2026xiamen", "icpc2026shanghai"]);
+  assert.deepEqual(r.contests.map(c => c.id), ["icpc2026preliminary-1", "icpc2026preliminary-2", "ccpc2026preliminary", "icpc2026xi_an", "ccpc2026changchun", "icpc2026chengdu", "icpc2026wuhan", "icpc2026nanjing", "ccpc2026leshan", "icpc2026shenyang", "ccpc2026jingzhou", "ccpc2026xiamen", "icpc2026shanghai", "icpc2026nanchang"]);
   const c = r.contests[1];
   assert.equal(c.previewId, p.id);
   assert.equal(c.startAt, "2026-09-12T13:00:00+08:00");
@@ -443,6 +450,7 @@ test("regional reviews preserve preview power and compare only its constituent m
     ccpc2026jingzhou: [300, "115429582852816896"],
     ccpc2026xiamen: [300, "117909606474412032"],
     icpc2026shanghai: [361, "123027977683570688"],
+    icpc2026nanchang: [397, "128194429847834624"],
   };
   for (const p of regionalPreviews) {
     const c = doc.contests.find(c => c.previewId === p.id);

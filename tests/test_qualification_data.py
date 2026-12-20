@@ -133,12 +133,15 @@ def test_pending_icpc_size_uses_the_official_roster():
     nanchang = next(s for s in snapshot["stations"] if s["title"] == "南昌")
     roster = json.loads((root / "static/data/previews/icpc-2026-nanchang.json").read_text("utf-8"))
     assert nanchang["officialCount"] == sum(not team["excluded"] for team in roster["teams"]) == 397
-    assert nanchang["source"]["url"] == roster["teamSource"]["url"]
-    assert nanchang["status"] == "pending" and nanchang["teams"] == []
-    assert nanchang["previewId"] == roster["id"]
-    assert set(nanchang["previewIdentities"]) == {
-        t["id"] for t in roster["teams"] if not t["excluded"]
-    }
+    assert nanchang["status"] == "finished" and "previewId" not in nanchang
+    assert nanchang["effectiveCount"] == 393
+    assert sum(t["solved"] == 0 for t in nanchang["teams"]) == 4
+    assert sum(not t["identityComplete"] for t in nanchang["teams"]) == 1
+    assert [(t["rank"], t["name"]) for t in nanchang["teams"][239:241]] == [
+        (240, "Focus Lost"), (241, "来只奶龙"),
+    ]
+    review = json.loads((root / "static/data/reviews/2026-2027.json").read_text("utf-8"))
+    assert nanchang["source"] == review["contests"][-1]["source"]
     assert generated["officialCount"] == 361
     assert generated["source"] == preview["teamSource"]
     assert "estimatedCount" not in generated

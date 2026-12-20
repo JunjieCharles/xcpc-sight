@@ -14,6 +14,8 @@
 
 CCPCF 使用独立 `qualification/ccpcf-2026-2027.json`、可选索引字段 `ccpcfQualificationPath` 和 `view=ccpcf`。通用发布器同样只复制已有快照，前端按独立模式加载与缓存；该页按成员重叠和最好名次计算学校的两类名额，不能套用 ICPC 遍历。版本提示、数据结构、来源及回归见 [CCPCF 名额盘点](ccpcf-qualification-tracker.md)。
 
+2026-12-20 将南昌赛果写入本赛季 Rating、复盘和 WF／ECF 共用快照。赛季累计 9617 人、14 场，默认复盘为南昌。盘点改用七站实际成绩，香港仍待赛。所有前瞻和 CCPCF 快照保持原样。[南昌赛后 Rating 与重建](season-2026-2027-preview.md#2026-12-20-南昌赛后-rating)
+
 2026-12-06 更新本赛季 Rating、复盘及 WF／ECF 共用快照。累计 9549 人、13 场，默认复盘为上海。南昌升级为完整前瞻；WF／ECF 采用上海赛果和南昌前瞻，按学校或队伍推演。[上海赛后 Rating 与重建](season-2026-2027-preview.md#2026-12-06-上海赛后-rating)
 
 2026-11-22 定向更新本赛季 Rating、复盘和 CCPCF 三份快照。赛季累计 9484 人、12 场，默认复盘为厦门，CCPCF 四列均采用各站成绩。[厦门赛后 Rating 与重建](season-2026-2027-preview.md#2026-11-22-厦门赛后-rating)

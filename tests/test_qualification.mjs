@@ -85,25 +85,30 @@ test("published host marks include Wuhan in Shenyang and UESTC in Shanghai", () 
   assert.deepEqual(marked.map(c => [c.team.schoolKey, model.stations[c.column].title, c.hosting.schoolRank]), [["武汉大学", "沈阳", 7], ["电子科技大学", "上海", 8]]);
 });
 
-test("Shanghai preview ranks official teams independently of ECF slot allocation", () => {
-  const read = path => JSON.parse(fs.readFileSync(new URL(path, import.meta.url)));
-  const snapshot = read("../static/data/qualification/2026-2027.json");
-  const preview = read("../static/data/previews/icpc-2026-shanghai.json");
-  // Recreate the December 3 pending columns from the frozen Shanghai roster.
-  const shanghai = snapshot.stations.find(s => s.title === "上海");
-  const schoolKeys = new Map(shanghai.teams.map(t => [t.school, t.schoolKey]));
+function restorePendingStation(station, preview) {
+  const schoolKeys = new Map(station.teams.map(t => [t.school, t.schoolKey]));
   const memberKey = name => name.normalize("NFKC").toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
-  Object.assign(shanghai, {
+  Object.assign(station, {
     status: "pending", teams: [], previewId: preview.id, source: preview.teamSource,
     previewIdentities: Object.fromEntries(preview.teams.filter(t => !t.excluded).map(t => [t.id, {
       schoolKey: schoolKeys.get(t.school) ?? t.school,
       memberKeys: t.members.map(m => memberKey(m.name)).sort(),
     }])),
   });
-  delete shanghai.effectiveCount;
+  delete station.effectiveCount;
+}
+
+test("Shanghai preview ranks official teams independently of ECF slot allocation", () => {
+  const read = path => JSON.parse(fs.readFileSync(new URL(path, import.meta.url)));
+  const snapshot = read("../static/data/qualification/2026-2027.json");
+  const preview = read("../static/data/previews/icpc-2026-shanghai.json");
+  // Recreate the December 3 pending columns from the frozen Shanghai roster.
+  const shanghai = snapshot.stations.find(s => s.title === "上海");
+  restorePendingStation(shanghai, preview);
   const nanchang = snapshot.stations.find(s => s.title === "南昌");
-  delete nanchang.previewId;
-  delete nanchang.previewIdentities;
+  nanchang.status = "pending";
+  nanchang.teams = [];
+  delete nanchang.effectiveCount;
   delete nanchang.officialCount;
   nanchang.estimatedCount = 360;
   const baseline = buildQualification(snapshot, "ecf");
@@ -407,27 +412,35 @@ test("ties and incomplete identity cannot produce false certainty; invalid snaps
   assert.throws(() => validateQualification(fake), /no results/);
 });
 
-test("published Shanghai snapshot is deterministic, excludes stars, and preserves inputs", () => {
+test("published Nanchang snapshot is deterministic, excludes stars, and preserves inputs", () => {
   const d = JSON.parse(fs.readFileSync(new URL("../static/data/qualification/2026-2027.json", import.meta.url)));
   const before = JSON.stringify(d);
   const wf = buildQualification(d, "wf");
   const ecf = buildQualification(d, "ecf");
-  assert.deepEqual(wf.stations.map(s => s.title), ["沈阳", "南昌", "西安", "武汉", "上海", "南京", "成都", "香港"]);
-  assert.deepEqual(wf.stations.filter(s => s.status === "finished").map(s => [s.officialCount, s.effectiveCount]), [[401, 398], [402, 393], [369, 369], [361, 360], [332, 326], [319, 315]]);
-  assert.deepEqual([...wf.safe], ["北京大学", "清华大学", "浙江大学", "同济大学"]);
+  assert.deepEqual(wf.stations.map(s => s.title), ["沈阳", "西安", "南昌", "武汉", "上海", "南京", "成都", "香港"]);
+  assert.deepEqual(wf.stations.filter(s => s.status === "finished").map(s => [s.officialCount, s.effectiveCount]), [[401, 398], [402, 393], [397, 393], [369, 369], [361, 360], [332, 326], [319, 315]]);
+  assert.deepEqual([...wf.safe], ["北京大学", "清华大学", "浙江大学", "同济大学", "上海交通大学", "哈尔滨工业大学"]);
   assert.equal(wf.current.selected.size, 8);
   assert.equal(ecf.current.selected.size, 230);
+  assert.deepEqual([...wf.current.selected.keys()].slice(6), ["广东工业大学", "南京大学"]);
+  assert.deepEqual(wf.forecastMetrics, []);
+  assert.equal(wf.pendingCount, 1);
+  assert.equal(ecf.pendingCount, 0);
+  assert.equal(wf.stations[2].entries.length, 234);
   const shanghai = ecf.stations.find(s => s.title === "上海");
   assert.equal(shanghai.entries[0].name, "PERFECT GIRL");
-  assert.equal([...ecf.current.selected.values()].filter(e => ecf.stations[e.column] === shanghai).length, 33);
+  const entries = [...ecf.current.selected.values()];
+  assert.deepEqual(ecf.stations.map((_, i) => entries.filter(e => e.column === i).length), [31, 43, 31, 37, 25, 28, 35]);
+  assert.equal(new Set(entries.map(e => e.team.schoolKey)).size, 118);
+  assert.equal(entries.at(-1).team.name, "咕咕嘎嘎");
   assert.deepEqual(ecf.forecastMetrics, []);
   const cells = [...ecf.cells.values()];
   assert.ok(cells.every(cell => !cell.forecastSlot));
   const selected = cells.filter(cell => cell.role === "selected");
   assert.deepEqual(["safe", "school-risk", "uncertain", "displaced"].map(outlook =>
-    selected.filter(cell => cellPresentation(cell, "ecf").className === outlook).length), [6, 160, 64, 0]);
-  assert.equal(ecf.boundaryRow, 83);
-  assert.equal(ecf.safe.size, 1);
+    selected.filter(cell => cellPresentation(cell, "ecf").className === outlook).length), [230, 0, 0, 0]);
+  assert.equal(ecf.boundaryRow, 81);
+  assert.equal(ecf.safe.size, 230);
   assert.equal(JSON.stringify(d), before);
   assert.deepEqual(buildQualification(d, "wf").safe, wf.safe);
 });
@@ -436,6 +449,7 @@ test("Nanchang forecast switches metrics without moving the actual WF or ECF bou
   const read = path => JSON.parse(fs.readFileSync(new URL(path, import.meta.url)));
   const snapshot = read("../static/data/qualification/2026-2027.json");
   const preview = read("../static/data/previews/icpc-2026-nanchang.json");
+  restorePendingStation(snapshot.stations.find(s => s.title === "南昌"), preview);
   for (const [mode, expectedSlots] of [["wf", [3, 3, 3, 2, 3]], ["ecf", [29, 30, 31, 28, 31]]]) {
     const baseline = buildQualification(snapshot, mode);
     const greenPositions = model => new Set([...model.cells].filter(([, cell]) =>

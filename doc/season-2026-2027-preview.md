@@ -1,5 +1,17 @@
 # 2026–2027 赛季与前瞻
 
+## 2026-12-20 南昌赛后 Rating
+
+[RankLand 南昌正式榜](https://rl.algoux.cn/ranklist/icpc2026nanchang)在北京时间 12 月 21 日 01:58 发布[固定 SRK](https://cdn.algoux.cn/rankland/file/128194429847834624/icpc2026nanchang.srk.json)，文件 ID 为 `128194429847834624`，SHA-256 为 `6d424b0ecf31bc2913794e675c025f58f2cf4859f3cfe76b054a74d03c766b3d`。已核对下载字节与上游校验值。
+
+397 支正式队均有提交，其中 393 支过题。西安欧亚学院「紧闭的恋之瞳」按榜单仅计 1 人。20 支打星队排除。第 14 场共计 1189 条个人记录，68 人首次计分，赛季累计 9617 人，最终分范围 1236–2118。逐人核对前 13 场记录与既有版本一致。赛前名单、前瞻及香港站数据保持原样。[赛后复盘](post-contest-review.md#2026-12-20-南昌赛后复盘) · [名额盘点](qualification-tracker.md#南昌赛后七站成绩)
+
+按已发布复盘中的文件 ID 和哈希准备前 13 场原始 SRK，再离线重算。可重复传入 `--previous-input-dir`。
+
+```bash
+python -m scripts.publish_nanchang_2026_results --input-dir data-cache/results-20261220-rankland --previous-input-dir data-cache/results-20261206-rankland --previous-input-dir data-cache/results-20261122-rankland --previous-input-dir data-cache/results-20261115-rankland --previous-input-dir data-cache/results-20261108-rankland
+```
+
 ## 2026-12-18 南昌站正式手册与完整前瞻
 
 [正式参赛手册](../static/sources/icpc-2026-nanchang-manual.pdf)第 21–33 页（册内第 20–32 页）按 team001–team417 收录 **397 支正式队、20 支打星队、1249 个队员条目**。逐队对照[12 月 15 日公示名单](../static/sources/icpc-2026-nanchang-roster.pdf)，除新增座位号和排版变化外，队伍编号、学校、队名、成员顺序及备注均一致。此次仅更新名单来源，沿用 12 月 15 日的指标快照。仅队名末尾的 `*` 表示打星。team194 和 team289 的女队备注不影响正式资格。team319 西安欧亚学院仅列林川翔。[名单及哈希](../static/data/rosters/icpc-2026-nanchang.json) · [完整前瞻](../static/data/previews/icpc-2026-nanchang.json)

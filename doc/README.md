@@ -3,7 +3,7 @@
 | 功能 | 文档 |
 | --- | --- |
 | ICPC EC Final 名额分配与 WF 晋级规则原件、版本和统计口径归档 | [icpc-advancement-rules.md](icpc-advancement-rules.md) |
-| WF 与 ECF 名额盘点、正式名单规模与待赛估计、已赛站 last AC 顺位、上海正式成绩、南昌高校榜与队伍榜推演、名额挤出与校内竞争、成员去重及保守风险判断 | [qualification-tracker.md](qualification-tracker.md) |
+| WF 与 ECF 名额盘点、正式名单规模与待赛估计、已赛站 last AC 顺位、南昌赛后七站成绩与大陆名额分布、历史前瞻推演、名额挤出与校内竞争、成员去重及保守风险判断 | [qualification-tracker.md](qualification-tracker.md) |
 | CCPCF 名额盘点、成员重叠合并、两条学校名额渠道、各站前瞻排名指标切换与名额危险度、四站完赛盘点及出线区域边框 | [ccpcf-qualification-tracker.md](ccpcf-qualification-tracker.md) |
 | 本地学校别名、更名维护与加载 | [school-aliases.md](school-aliases.md) |
 | 个人与报名实体 rating 规则、系列计算及队伍归一化 LSE 聚合 | [rating-rules.md](rating-rules.md) |
@@ -17,7 +17,7 @@
 | IOI 中国选手成绩快照与校验 | [ioi-data.md](ioi-data.md) |
 | NOI 获奖名单缓存与标准化数据集 | [noi-data.md](noi-data.md) |
 | 2025–2026 赛季范围与排序 | [season-2025-2026.md](season-2025-2026.md) |
-| 2026–2027 赛季范围、名单前瞻、香港站纯网络赛排名与手册打星队补录、南昌站正式手册、上海赛后四维战力与网络赛排名、上海站手册固定奖牌名额、上海与厦门站赛前指标核查、沈阳与荆州完整前瞻、本地 Elo 构建来源、仅网络赛排名模式、南京正式手册核验与特殊字符转写限制、乐山完整前瞻、检验名单与正式手册核验、本赛季奖牌补计与指标时效、武汉公开入口、成都四维战力、网络赛排名、赛站牌线导航及独立摘要、日期与承办学校官方查询来源 | [season-2026-2027-preview.md](season-2026-2027-preview.md) |
+| 2026–2027 赛季范围、名单前瞻、香港站纯网络赛排名与手册打星队补录、南昌站正式手册与赛后 Rating、上海赛后四维战力与网络赛排名、上海站手册固定奖牌名额、上海与厦门站赛前指标核查、沈阳与荆州完整前瞻、本地 Elo 构建来源、仅网络赛排名模式、南京正式手册核验与特殊字符转写限制、乐山完整前瞻、检验名单与正式手册核验、本赛季奖牌补计与指标时效、武汉公开入口、成都四维战力、网络赛排名、赛站牌线导航及独立摘要、日期与承办学校官方查询来源 | [season-2026-2027-preview.md](season-2026-2027-preview.md) |
 
 使用方法与公开 API 入口见 [README.md](../README.md)；开发工作流程、测试与文档同步要求见 [AGENTS.md](../AGENTS.md)。
 
