@@ -127,7 +127,16 @@ test('preview navigation: desktop/mobile, dates, hosts, public rows, switching a
       await waitFor(`document.querySelector('#preview-team-source a')?.href === 'https://uep.pintia.cn/icpc-reg/examGroups/2092453914105032704/publicTeams'`);
       const heading = await evaluate(`document.querySelector('#preview-head').textContent`);
       assert.match(heading, /网络赛排名/);
-      assert.doesNotMatch(heading, /综合战力|Rating|Elo|奖牌/);
+      for (const label of ['综合战力', 'XCPC Rating', 'XCPC Elo', '本赛季 Rating', '上赛季 Rating', 'CPC Finder', '奖牌']) {
+        assert.ok(heading.includes(label), heading);
+      }
+      for (const [type, count] of [['official', 115], ['starred', 5], ['all', 120]]) {
+        await evaluate(`document.querySelector('[data-team-type="${type}"]').click()`);
+        await waitFor(`document.querySelector('#result-count').textContent === '${count} 支队伍'`);
+        if (type === 'starred') {
+          assert.deepEqual(await evaluate(`Array.from(document.querySelectorAll('#preview-body .preview-members-cell'), e => e.textContent)`), Array(5).fill(''));
+        }
+      }
       const nanchang = 'tr[data-preview-id="icpc-2026-nanchang"]';
       assert.deepEqual(await evaluate(`Array.from(document.querySelectorAll('${nanchang} .preview-cutoff-value'), el => el.textContent)`), ['5', '101', '276', '691']);
       await evaluate(`document.querySelector('${nanchang} th').click()`);

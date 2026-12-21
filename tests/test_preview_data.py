@@ -492,18 +492,36 @@ def test_hongkong_handbook_supplement_preserves_public_roster() -> None:
     assert generator.with_hongkong_handbook_teams(teams) == teams
 
 
-def test_hongkong_online_only_public_roster() -> None:
+def test_hongkong_full_preview_and_public_roster() -> None:
     from scripts.preview_roster import online_rank_index
 
     static = Path(__file__).resolve().parents[1] / "static"
     roster = generator.load_json(static / "data/rosters/icpc-2026-hongkong.json")
     preview = generator.load_json(static / "data/previews/icpc-2026-hongkong.json")
     assert preview["teamSource"]["url"] == roster["source"]["url"]
-    assert preview["onlineRanksOnly"] and preview["powerMetrics"] == ["onlineRanks"]
-    assert preview["metricSources"] == []
-    assert preview["matchingSummary"] == {"members": 345}
-    teams = preview["teams"]
+    assert not preview.get("onlineRanksOnly")
+    assert preview["powerMetrics"] == ["xcpcrating", "xcpcElo", "currentSeason", "onlineRanks"]
+    metrics = {s["id"] for s in preview["metricSources"]}
+    assert metrics == {"xcpcrating", "xcpcElo", "previousSeason", "currentSeason", "cpcfinder"}
+    assert preview["matchingSummary"] == {
+        "members": 345, "xcpcrating": 327, "xcpcElo": 327, "currentSeason": 297,
+        "previousSeason": 202, "cpcfinder": 280,
+    }
+    assert preview["sourceSnapshots"]["xcpcrating"] == "2026-12-21T06:01:52.703078+00:00"
+    assert preview["sourceSnapshots"]["xcpcElo"] == "2026-12-21T02:35:48.679Z"
+    assert preview["sourceSnapshots"]["currentSeason"] == "2026-12-20T09:00:00+08:00"
+    assert preview["medalSources"]["addedContestIds"] == ["icpc2026nanchang"]
+    assert len(preview["medalSources"]["cpcfinderCoveredContestIds"]) == 10
+    assert len(preview["teams"]) == 120
+    assert all(t["excluded"] and not t["members"] for t in preview["teams"][115:])
+    teams = [t for t in preview["teams"] if not t["excluded"]]
     assert len(teams) == 115 and len({t["school"] for t in teams}) == 108
+    history = [r for t in teams for r in t["currentSeasonHistory"]]
+    assert len(history) == 182
+    assert sum(r["contestId"] == "icpc2026nanchang" for r in history) == 16
+    assert sum(len(t["previousSeasonHistory"]) for t in teams) == 256
+    assert [sum(m["medalSupplement"][k] for t in teams for m in t["members"])
+            for k in ("gold", "silver", "bronze")] == [0, 6, 11]
     assert sum(any(t["onlineRanks"]) for t in teams) == 97
     assert roster["teams"] == [
         dict(school=t["school"], name=t["name"], excluded=False,
@@ -515,12 +533,12 @@ def test_hongkong_online_only_public_roster() -> None:
     series = generator.load_json(static / "data/series/2026-2027.json")
     index = online_rank_index(series, normalizer, preview["sortAt"])
     for team in teams:
-        assert not team["excluded"] and not team["ratings"]
+        assert set(team["ratings"]) == metrics
         assert len(team["members"]) == 3
         for member in team["members"]:
             key = (normalizer.school(team["school"]), normalizer.member(member["name"]))
             assert member["onlineRanks"] == index.get(key, [None, None, None])
-            assert not member["ratings"]
+            assert set(member["ratings"]) == metrics
         for i, rank in enumerate(team["onlineRanks"]):
             values = [m["onlineRanks"][i] for m in team["members"]]
             assert rank == min((v for v in values if v is not None), default=None)
@@ -537,7 +555,7 @@ def test_default_publication_includes_all_preview_snapshots() -> None:
         "ccpc-2026-xiamen", "icpc-2026-shanghai", "icpc-2026-nanchang", "icpc-2026-hongkong",
     ]
     assert [len(document["teams"]) for document in documents] == [
-        2535, 2636, 2173, 418, 336, 328, 438, 348, 374, 416, 321, 326, 390, 417, 115,
+        2535, 2636, 2173, 418, 336, 328, 438, 348, 374, 416, 321, 326, 390, 417, 120,
     ]
     for document in documents[:2]:
         matches = [

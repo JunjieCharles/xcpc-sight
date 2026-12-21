@@ -1,6 +1,6 @@
-import { buildQualification, cellPresentation, ecfForecastOutlooks, wfForecastOutlooks, qualificationDuplicateLabel, qualificationRegionEdges, stationSize } from "./qualification.mjs?v=20261209-124";
-import { buildCcpcfQualification, ccpcfRegionEdges } from "./ccpcf-qualification.mjs?v=20261209-124";
-import { forecastOutlooks } from "./qualification-forecast.mjs?v=20261209-124";
+import { buildQualification, cellPresentation, ecfForecastOutlooks, wfForecastOutlooks, qualificationDuplicateLabel, qualificationRegionEdges, stationSize } from "./qualification.mjs?v=20261221-125";
+import { buildCcpcfQualification, ccpcfRegionEdges } from "./ccpcf-qualification.mjs?v=20261221-125";
+import { forecastOutlooks } from "./qualification-forecast.mjs?v=20261221-125";
 
 function el(tag, className = "", text = "") {
   const element = document.createElement(tag);
@@ -52,7 +52,9 @@ export function renderQualification(container, data, mode, previews = []) {
   const stationKeys = [];
   if (model.forecastMetrics?.length) stationKeys.push(["forecast", "前瞻排名"]);
   if (!model.hasForecast && (!ccpcf || model.pendingCount)) stationKeys.push(["pending", "待赛"]);
-  for (const [kind, label] of [...statusKeys, ["candidate", "出线区域可选队伍"], ["outside", "未出线"], ["duplicate", qualificationDuplicateLabel(mode)], ...stationKeys]) {
+  const skipped = [["duplicate", qualificationDuplicateLabel(mode, "duplicate")]];
+  if (mode === "ecf") skipped.push(["duplicate", qualificationDuplicateLabel(mode, "cap")]);
+  for (const [kind, label] of [...statusKeys, ["candidate", "出线区域可选队伍"], ["outside", "未出线"], ...skipped, ...stationKeys]) {
     if (mode !== "wf" && kind === "candidate") continue;
     const key = el("span", `qualification-key qualification-${kind}`, label);
     if (pressureDefinitions[kind] && (!ccpcf || model.pendingCount)) {
@@ -191,10 +193,11 @@ export function renderQualification(container, data, mode, previews = []) {
   }
   if (model.hongkong) {
     const hk = model.hongkong;
-    const hkHeader = el("th", "qualification-final-header");
+    const hkHeader = el("th", hk.entries.length ? "" : "qualification-final-header");
+    const estimate = hk.status === "pending" && hk.officialCount === undefined;
     hkHeader.scope = "col";
     hkHeader.append(el("span", "qualification-station-title", hk.title),
-      el("span", `qualification-size ${hk.status === "pending" ? "is-estimate" : ""}`, `${hk.status === "pending" ? "估计 " : ""}${stationSize(hk)} 队`),
+      el("span", `qualification-size ${estimate ? "is-estimate" : ""}`, `${estimate ? "估计 " : ""}${stationSize(hk)} 队`),
       el("small", "", `${hk.date.slice(5)} · 第二轮`));
     header.append(hkHeader);
   }
@@ -227,14 +230,16 @@ export function renderQualification(container, data, mode, previews = []) {
     matches = [];
     activeMatch = -1;
     const fragment = document.createDocumentFragment();
+    const displayStations = model.hongkong ? [...model.stations, model.hongkong] : model.stations;
     for (let row = 0; row < count; row++) {
       const tr = el("tr");
       const rank = el("th", "qualification-row-rank", String(row + 1));
       rank.scope = "row";
       tr.append(rank);
-      for (const [column, station] of model.stations.entries()) {
+      for (const [column, station] of displayStations.entries()) {
+        const secondRound = station === model.hongkong;
         const position = row * model.stations.length + column;
-        const cell = model.cells.get(position);
+        const cell = secondRound ? station.cells[row] : model.cells.get(position);
         const td = el("td");
         if (station.status === "pending" && !station.entries.length) {
           td.className = "qualification-pending";
@@ -264,16 +269,23 @@ export function renderQualification(container, data, mode, previews = []) {
           const badge = el("span", "qualification-badge", presentation.label);
           if (forecast) badge.title = cell.team.rank ? `${station.title}站前瞻第 ${cell.team.rank} 名` : "前瞻无排名";
           else if (ccpcf) badge.title = cell.reason;
-          else if (icpcOutlook) badge.title = presentation.detail;
+          else if (icpcOutlook || cell.skipReason) badge.title = presentation.detail;
           const identity = el("div", "qualification-team-heading");
           const school = el("strong", "qualification-school", cell.team.school);
           const name = el("span", "qualification-team-name", cell.team.name);
           const members = el("small", "qualification-members", cell.team.members.join(" · "));
           for (const item of [school, name, members]) item.title = item.textContent;
           const tags = el("div", "qualification-tags");
+          if (secondRound && cell.reason) badge.title += " · " + cell.reason;
+          if (secondRound && cell.skipReason) {
+            const label = qualificationDuplicateLabel(mode, cell.skipReason);
+            badge.title += " · " + label;
+            tags.append(el("span", "qualification-badge", label));
+          }
           if (cell.forecastSlot) {
             const slotTag = el("span", "qualification-badge", "预计出线");
-            slotTag.title = mode === "wf" ? "按当前指标，本校预计在本站取得区域赛名额。" : ccpcf ? `预计获得学校第 ${cell.forecastSlot} 名额` : `按当前指标预计出线，校内第 ${cell.forecastSlot} 队`;
+            slotTag.title = secondRound ? `预计香港第二轮第 ${cell.secondRoundOrder} 席，校内第 ${cell.forecastSlot} 队`
+              : mode === "wf" ? "按当前指标，本校预计在本站取得区域赛名额。" : ccpcf ? `预计获得学校第 ${cell.forecastSlot} 名额` : `按当前指标预计出线，校内第 ${cell.forecastSlot} 队`;
             tags.append(slotTag);
           }
           if (cell.schoolRank && cell.role === "selected") {
@@ -293,7 +305,7 @@ export function renderQualification(container, data, mode, previews = []) {
           if (ccpcf && !forecast) card.append(el("small", "qualification-members", `本站 #${cell.team.rank} · 合并后最佳 #${cell.bestRank}`));
           td.append(card);
         } else td.append(el("span", "qualification-placeholder", "—"));
-        for (const edge of qualificationRegionEdges(position, model.stations.length, model.current.frontier)) {
+        for (const edge of secondRound ? [] : qualificationRegionEdges(position, model.stations.length, model.current.frontier)) {
           td.classList.add("qualification-region-edge", `qualification-region-${edge}`);
         }
         if (ccpcf) {
@@ -305,7 +317,7 @@ export function renderQualification(container, data, mode, previews = []) {
         }
         tr.append(td);
       }
-      if (mode === "wf" || model.hongkong) {
+      if (mode === "wf") {
         const td = el("td", "qualification-pending qualification-final");
         if (row === 0) td.append(el("span", "", "待结果"));
         tr.append(td);
@@ -352,7 +364,10 @@ export function renderQualification(container, data, mode, previews = []) {
       controls.append(button);
     }
     container.append(controls);
-    if (icpcForecast) {
+    if (model.hongkong?.cells.length) {
+      controls.append(el("small", "section-note",
+        `按香港前瞻推演第二轮，预计获奖队中最多取 10 队。暂以大陆 ${model.quota} 队代替第一轮报名名单，同校队员重复则跳过，每校合计最多 ${model.cap} 队，未计奖励名额。`));
+    } else if (icpcForecast) {
       const pending = model.stations.filter(s => s.status === "pending");
       const ranked = pending.filter(s => s.previewId).map(s => s.title).join("、");
       const unknown = pending.filter(s => !s.previewId).map(s => s.title).join("、");

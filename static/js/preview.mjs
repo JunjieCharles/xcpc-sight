@@ -1,4 +1,4 @@
-import { fetchJson, resolveDataUrl } from "./data.mjs?v=20261209-124";
+import { fetchJson, resolveDataUrl } from "./data.mjs?v=20261221-125";
 
 const SCHEMA_VERSION = 1;
 const validatedPreviews = new WeakSet();

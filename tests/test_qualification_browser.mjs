@@ -85,9 +85,22 @@ test("qualification tabs, deep links, filters and shared responsive layout", { s
         if (mode !== "ccpcf") {
           const nanchangHeader = "[...document.querySelectorAll('.qualification-station-title')].find(e => e.textContent === '南昌').parentElement";
           assert.deepEqual(await evaluate(`[...${nanchangHeader}.querySelectorAll('small')].map(e => e.textContent)`), ["12-20"]);
-          assert.equal(await evaluate("document.querySelectorAll('.qualification-forecast-metrics, td.qualification-forecast, #qualification-view [class*=qualification-pressure-]').length"), 0);
+          const controls = "document.querySelector('.qualification-forecast-metrics')";
+          assert.match(await evaluate(`${controls}.textContent`), mode === "wf" ? /按香港前瞻推演/ : /香港前瞻推演第二轮.*230.*报名名单/);
+          assert.deepEqual(await evaluate(`[...${controls}.querySelectorAll('button')].map(b => b.textContent)`),
+            ["综合战力", "XCPC Rating", "XCPC Elo", "本赛季 Rating", "网络赛排名"]);
           const colors = "['safe','school-risk','uncertain','displaced','duplicate'].map(kind => document.querySelectorAll('td[data-role=selected].qualification-' + kind).length)";
-          assert.deepEqual(await evaluate(colors), mode === "wf" ? [6, 0, 2, 0, 0] : [230, 0, 0, 0, 0]);
+          assert.deepEqual(await evaluate(colors), mode === "wf" ? [6, 0, 1, 1, 0] : [230, 0, 0, 0, 0]);
+          assert.equal(await evaluate("document.querySelectorAll('td.qualification-forecast-qualified').length"), mode === "wf" ? 1 : 10);
+          const projected = "[...document.querySelectorAll('td.qualification-forecast-qualified .qualification-school')].map(e => e.textContent)";
+          if (mode === "wf") assert.deepEqual(await evaluate(projected), ["香港中文大学（深圳）"]);
+          else {
+            assert.equal(await evaluate(`${projected}.at(-1)`), "上海电力大学");
+            assert.equal(await evaluate("document.querySelectorAll('.qualification-table tbody td:last-child.qualification-region-edge').length"), 0);
+          }
+          await evaluate(`${controls}.querySelectorAll('button')[4].click()`);
+          if (mode === "ecf") assert.equal(await evaluate(`${projected}.at(-1)`), "西南科技大学");
+          await evaluate(`${controls}.querySelector('button').click()`);
           assert.deepEqual(await evaluate("[...document.querySelectorAll('td.qualification-safe .qualification-badge')].map(tag => tag.textContent)"),
             Array(mode === "wf" ? 6 : 230).fill("确定出线"));
         }
@@ -191,10 +204,14 @@ test("qualification tabs, deep links, filters and shared responsive layout", { s
         }
         if (mode === "ecf") {
           const header = title => `[...document.querySelectorAll('thead th')].find(e => e.querySelector('.qualification-station-title')?.textContent === '${title}').textContent`;
+          assert.deepEqual(await evaluate("[...document.querySelectorAll('.qualification-key.qualification-duplicate')].map(el => el.textContent)"), ["重复", "达上限"]);
+          assert.deepEqual(await evaluate("[...new Set([...document.querySelectorAll('td.qualification-duplicate .qualification-badge')].map(el => el.textContent))].sort()"), ["达上限", "重复"]);
+          assert.deepEqual(await evaluate("[...new Set([...document.querySelectorAll('td.qualification-duplicate')].map(el => getComputedStyle(el).backgroundColor))]"), ["rgb(240, 242, 244)"]);
+          assert.deepEqual(await evaluate("[...document.querySelectorAll('tr:nth-child(-n+2) td:last-child.qualification-forecast .qualification-badge:first-child')].map(el => el.textContent)"), ["达上限", "重复"]);
           assert.match(await evaluate(header("上海")), /上海.*360 队.*12-06/);
           assert.match(await evaluate(header("南昌")), /南昌.*393 队.*12-20/);
           assert.equal(await evaluate("document.querySelector('.qualification-key.qualification-displaced').textContent"), "按前瞻本队将被挤出");
-          assert.equal(await evaluate("document.querySelectorAll('td.qualification-forecast-qualified').length"), 0);
+          assert.equal(await evaluate("document.querySelectorAll('td.qualification-forecast-qualified').length"), 10);
           assert.equal(await evaluate("document.querySelectorAll('td[data-role=selected]').length"), 230);
           assert.deepEqual(await evaluate("[15, 16, 20, 21].map(n => document.querySelector('.qualification-table tbody tr:nth-child(' + n + ') td .qualification-team-name').textContent)"),
             ["路边大狗疯狂撕咬", "大家觉得呢？", "面包", "SYSU_ucup-team7102"]);

@@ -15,10 +15,13 @@ test("ICPC boards never color a selected place by slot pressure", () => {
 });
 import { buildQualification, scanQualification, orderedStations, validateQualification, cellPresentation, qualificationRegionEdges } from "../static/js/qualification.mjs";
 
-test("only ECF duplicate badges mention the school cap", () => {
+test("ECF labels distinguish the cap without changing duplicate colors", () => {
   const cell = { role: "duplicate" };
   assert.equal(cellPresentation(cell, "wf").label, "重复");
-  assert.equal(cellPresentation(cell, "ecf").label, "重复 / 达上限");
+  assert.equal(cellPresentation(cell, "ecf").label, "重复");
+  const capped = cellPresentation({ ...cell, skipReason: "cap" }, "ecf");
+  assert.equal(capped.label, "达上限");
+  assert.equal(capped.className, cellPresentation(cell, "ecf").className);
   assert.equal(cellPresentation(cell, "ccpcf").label, "重复");
 });
 
@@ -85,6 +88,13 @@ test("published host marks include Wuhan in Shenyang and UESTC in Shanghai", () 
   assert.deepEqual(marked.map(c => [c.team.schoolKey, model.stations[c.column].title, c.hosting.schoolRank]), [["武汉大学", "沈阳", 7], ["电子科技大学", "上海", 8]]);
 });
 
+function beforeHongKongPreview(snapshot) {
+  const hk = snapshot.stations.find(s => s.region === "hongkong");
+  delete hk.previewId;
+  delete hk.previewIdentities;
+  return snapshot;
+}
+
 function restorePendingStation(station, preview) {
   const schoolKeys = new Map(station.teams.map(t => [t.school, t.schoolKey]));
   const memberKey = name => name.normalize("NFKC").toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
@@ -100,7 +110,7 @@ function restorePendingStation(station, preview) {
 
 test("Shanghai preview ranks official teams independently of ECF slot allocation", () => {
   const read = path => JSON.parse(fs.readFileSync(new URL(path, import.meta.url)));
-  const snapshot = read("../static/data/qualification/2026-2027.json");
+  const snapshot = beforeHongKongPreview(read("../static/data/qualification/2026-2027.json"));
   const preview = read("../static/data/previews/icpc-2026-shanghai.json");
   // Recreate the December 3 pending columns from the frozen Shanghai roster.
   const shanghai = snapshot.stations.find(s => s.title === "上海");
@@ -185,6 +195,28 @@ test("WF counts one ranked representative per school and tracks a school changin
   assert.deepEqual([0, 2, 4].map(i => model.cells.get(i).forecastSlot ?? 0), [1, 1, 0]);
 });
 
+test("Hong Kong awards only ranked medal candidates after checking members and cumulative school caps", () => {
+  const first = team("A");
+  const overlap = { ...team("A", 2), members: ["a1A", "x", "y"] };
+  const ranked = [overlap, team("A", 3), team("A", 4), team("B"), team("C")];
+  const preview = { id: "hk", metricSources: [{ id: "rating", title: "Rating" }],
+    powerMetrics: ["rating"], medalQuotas: { gold: 1, silver: 1, bronze: 1 },
+    teams: ranked.map((t, i) => ({ id: t.key, school: t.school, name: t.name,
+      members: t.members.map(name => ({ name })), sourceIndex: i, medals: { gold: 0, silver: 0, bronze: 0 }, ratings: { rating: i === 4 ? null : 5 - i } })) };
+  const hk = { ...pending("hk", 5), region: "hongkong", previewId: preview.id,
+    previewIdentities: Object.fromEntries(ranked.map(t => [t.key, { schoolKey: t.schoolKey, memberKeys: t.members }])) };
+  const d = data([station("one", [first]), hk], { ecfSchoolCap: 2, ecfMainlandQuota: 1 });
+  const result = buildQualification(d, "ecf", [preview], "rating");
+  assert.deepEqual(result.hongkong.cells.map(c => c.skipReason ?? c.reason ?? c.forecastSlot),
+    ["duplicate", 2, "cap", "预计未获奖", "该指标无排名"]);
+  assert.equal(result.hongkong.cells[1].secondRoundOrder, 1);
+  assert.equal(result.maxRows, 5);
+  assert.equal(result.current.schools.get("A"), 1);
+  assert.equal(result.current.frontier, 0);
+  assert.equal(result.stations.length, 1);
+  assert.equal(hk.entries, undefined);
+});
+
 test("ECF forecast guarantees a team across stations only within both slot limits", () => {
   const target = team("A");
   const sibling = team("A", 2);
@@ -266,6 +298,8 @@ test("ECF deduplicates roster across stations, limits schools to three, excludes
   assert.deepEqual([...m.current.selected.keys()], ["A-1", "A-2", "C-1", "A-3", "B-1"]);
   assert.equal(m.cells.get(1).role, "duplicate");
   assert.equal(m.cells.get(6).role, "duplicate");
+  assert.equal(cellPresentation(m.cells.get(1), "ecf").label, "重复");
+  assert.equal(cellPresentation(m.cells.get(6), "ecf").label, "达上限");
 });
 
 test("outside takes priority over duplicate beyond the frontier and ECF shows school order", () => {
@@ -447,7 +481,7 @@ test("published Nanchang snapshot is deterministic, excludes stars, and preserve
 
 test("Nanchang forecast switches metrics without moving the actual WF or ECF boundary", () => {
   const read = path => JSON.parse(fs.readFileSync(new URL(path, import.meta.url)));
-  const snapshot = read("../static/data/qualification/2026-2027.json");
+  const snapshot = beforeHongKongPreview(read("../static/data/qualification/2026-2027.json"));
   const preview = read("../static/data/previews/icpc-2026-nanchang.json");
   restorePendingStation(snapshot.stations.find(s => s.title === "南昌"), preview);
   for (const [mode, expectedSlots] of [["wf", [3, 3, 3, 2, 3]], ["ecf", [29, 30, 31, 28, 31]]]) {
@@ -477,4 +511,37 @@ test("Nanchang forecast switches metrics without moving the actual WF or ECF bou
       assert.ok(projected.every(c => c.team.rank > 0));
     }
   }
+});
+
+test("Hong Kong projects WF schools and a separate ECF round without changing the mainland allocation", () => {
+  const read = path => JSON.parse(fs.readFileSync(new URL(path, import.meta.url)));
+  const snapshot = read("../static/data/qualification/2026-2027.json");
+  const preview = read("../static/data/previews/icpc-2026-hongkong.json");
+  const before = JSON.stringify([snapshot, preview]);
+  const baseline = buildQualification(snapshot, "ecf");
+  for (const [metric, last, missing] of [
+    ["power", 35, 3], ["xcpcrating", 42, 3], ["xcpcElo", 41, 3], ["currentSeason", 39, 11], ["onlineRanks", 29, 18],
+  ]) {
+    const wf = buildQualification(snapshot, "wf", [preview], metric);
+    assert.equal(wf.stations.at(-1).entries.length, 108);
+    assert.equal(wf.safe.size, 6);
+    const cells = [...wf.cells.values()];
+    assert.deepEqual(cells.filter(c => c.forecastSlot).map(c => c.team.school), ["香港中文大学（深圳）"]);
+    assert.deepEqual(cells.filter(c => c.wfOutlook === "displaced").map(c => c.team.school), ["南京大学"]);
+    const ecf = buildQualification(snapshot, "ecf", [preview], metric);
+    assert.deepEqual(ecf.current, baseline.current);
+    assert.deepEqual(ecf.safe, baseline.safe);
+    assert.equal(ecf.boundaryRow, 81);
+    assert.equal(ecf.hongkong.cells.length, 115);
+    assert.equal(ecf.hongkong.cells.filter(c => !c.team.rank).length, missing);
+    const selected = ecf.hongkong.cells.filter(c => c.forecastSlot);
+    assert.equal(selected.length, 10);
+    assert.equal(selected.at(-1).team.rank, last);
+    assert.ok(selected.every(c => c.team.rank && c.forecastSlot <= 3));
+    if (metric === "power") {
+      assert.deepEqual(selected.map(c => c.team.rank), [10, 17, 23, 24, 28, 29, 30, 31, 33, 35]);
+      assert.deepEqual(ecf.hongkong.cells.slice(0, 2).map(c => c.skipReason), ["cap", "duplicate"]);
+    }
+  }
+  assert.equal(JSON.stringify([snapshot, preview]), before);
 });

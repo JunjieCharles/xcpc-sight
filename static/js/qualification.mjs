@@ -1,6 +1,7 @@
 // Qualification uses official results; pending stations can also show a preview.
-import { fetchJson, resolveDataUrl } from "./data.mjs?v=20261209-124";
-import { applyStationForecasts, forecastOutlooks } from "./qualification-forecast.mjs?v=20261209-124";
+import { fetchJson, resolveDataUrl } from "./data.mjs?v=20261221-125";
+import { previewMedalEnds } from "./preview.mjs?v=20261221-125";
+import { applyStationForecasts, forecastOutlooks } from "./qualification-forecast.mjs?v=20261221-125";
 
 export const ecfForecastOutlooks = {
   safe: forecastOutlooks.safe,
@@ -224,6 +225,31 @@ function applyIcpcProjection(stations, forecasts, cells, current, quota, cap, mo
   }
 }
 
+// Only a projection: the actual round-one registrations and bonus caps are unknown.
+// Hong Kong does not take part in the mainland scan, including its frontier.
+function projectHongKongRound(station, preview, current, cap) {
+  const schools = new Map(current.schools);
+  const admitted = [...current.selected.values()].map(entry => entry.team);
+  const { bronze } = previewMedalEnds(station.entries.length, preview.medalQuotas);
+  let awarded = 0;
+  return station.entries.map((team, row) => {
+    const cell = { role: "forecast", team, row };
+    const used = schools.get(team.schoolKey) ?? 0;
+    if (!team.rank) cell.reason = "该指标无排名";
+    else if (row >= bronze) cell.reason = "预计未获奖";
+    else if (awarded >= 10) cell.reason = "第二轮已满";
+    else if (admitted.some(other => sameIcpcTeam(team, other))) cell.skipReason = "duplicate";
+    else if (used >= cap) cell.skipReason = "cap";
+    else {
+      cell.forecastSlot = used + 1;
+      cell.secondRoundOrder = ++awarded;
+      schools.set(team.schoolKey, used + 1);
+      admitted.push(team);
+    }
+    return cell;
+  });
+}
+
 export function buildQualification(data, mode, previews = null, metric = "power") {
   check(["wf", "ecf"].includes(mode), "mode", "expected wf or ecf");
   validateQualification(data);
@@ -232,7 +258,15 @@ export function buildQualification(data, mode, previews = null, metric = "power"
   const cap = mode === "wf" ? 1 : data.ecfSchoolCap;
   const current = scanQualification(stations, mode, quota, cap);
   const conservative = scanQualification(stations, mode, quota, cap, true);
-  const { forecasts, forecastMetrics } = applyStationForecasts(stations, previews, metric);
+  const hk = mode === "ecf" && data.stations.find(s => s.region === "hongkong");
+  const hongkong = hk ? { ...hk, entries: [], cells: [] } : null;
+  const { forecasts, forecastMetrics } = applyStationForecasts(
+    hongkong ? [...stations, hongkong] : stations, previews, metric,
+  );
+  if (forecasts.has(hongkong)) {
+    hongkong.cells = projectHongKongRound(hongkong, forecasts.get(hongkong), current, cap);
+    forecasts.delete(hongkong);
+  }
   if (mode === "wf") {
     for (const station of forecasts.keys()) {
       station.entries = schoolRepresentatives(station.entries);
@@ -249,7 +283,7 @@ export function buildQualification(data, mode, previews = null, metric = "power"
   // Known teams keep relative traversal order. Future teams may take a school's
   // remaining slots; an ECF team is certain only if even that cannot fill its cap.
   const earlierSchoolTeams = new Map();
-  const maxRows = Math.max(...stations.map(s => s.entries.length), 1);
+  const maxRows = Math.max(...stations.map(s => s.entries.length), hongkong?.cells.length ?? 0, 1);
   let unknownBefore = 0;
   for (let row = 0; row < maxRows; row++) {
     for (let column = 0; column < stations.length; column++) {
@@ -317,7 +351,8 @@ export function buildQualification(data, mode, previews = null, metric = "power"
       }
       // Skipped overlapping rosters neither occupy school slots nor extend identity.
       const schoolRank = mode === "ecf" && role === "selected" ? selected.schoolRank : null;
-      cells.set(position, { team, role, certainty, reason, pressure, hosting, schoolRank, row, column, position, order: atOwnPosition ? selected.order : null });
+      const skipReason = role === "duplicate" ? visit?.reason : undefined;
+      cells.set(position, { team, role, certainty, reason, skipReason, pressure, hosting, schoolRank, row, column, position, order: atOwnPosition ? selected.order : null });
       if (role === "selected" || role === "candidate") schoolTeams.push(team);
       earlierSchoolTeams.set(team.schoolKey, schoolTeams);
     }
@@ -337,7 +372,7 @@ export function buildQualification(data, mode, previews = null, metric = "power"
   }
   applyIcpcProjection(stations, forecasts, cells, current, quota, cap, mode);
   return { mode, stations, quota, cap, current, conservative, cells, safe, pendingCount, maxRows, forecastMetrics,
-    hongkong: mode === "ecf" ? data.stations.find(s => s.region === "hongkong") ?? null : null,
+    hongkong,
     boundaryRow: Math.floor(current.frontier / stations.length) + 1 };
 }
 
@@ -352,8 +387,8 @@ export function qualificationRegionEdges(position, columns, frontier) {
   return edges;
 }
 
-export function qualificationDuplicateLabel(mode) {
-  return mode === "ecf" ? "重复 / 达上限" : "重复";
+export function qualificationDuplicateLabel(mode, skipReason) {
+  return mode === "ecf" && skipReason === "cap" ? "达上限" : "重复";
 }
 
 export function cellPresentation(cell, mode = "ecf") {
@@ -371,6 +406,6 @@ export function cellPresentation(cell, mode = "ecf") {
       label: "待定出线", detail: "具体名额尚未锁定" };
   }
   return cell.role === "duplicate"
-    ? { className: "duplicate", label: qualificationDuplicateLabel(mode), detail: "不新增名额" }
+    ? { className: "duplicate", label: qualificationDuplicateLabel(mode, cell.skipReason), detail: cell.reason ?? "不新增名额" }
     : { className: "outside", label: "未出线", detail: "" };
 }

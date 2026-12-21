@@ -1,6 +1,6 @@
 # xcpc-sight
 
-香港站纯网络赛版前瞻收录 108 所学校的 115 支队伍，其中 97 队匹配到至少一场网络赛成绩。香港大学暂定于北京时间 2027 年 1 月 10 日 09:00–14:00 举行正式赛。[香港站前瞻](https://junjiecharles.github.io/xcpc-sight/?series=2026-2027&view=preview&previewContest=icpc-2026-hongkong) · [名单与指标来源](doc/season-2026-2027-preview.md#2026-12-13-香港站纯网络赛排名前瞻)
+[香港站完整前瞻](https://junjiecharles.github.io/xcpc-sight/?series=2026-2027&view=preview&previewContest=icpc-2026-hongkong)收录 115 支正式队和 5 支打星队。综合战力采用南昌赛后的 XCPC Rating、XCPC Elo、本赛季 Rating 和网络赛排名。香港大学公布的正式赛时间为北京时间 2027 年 1 月 10 日 09:00–14:00。[名单与指标来源](doc/season-2026-2027-preview.md#2026-12-21-香港站完整前瞻)
 
 ICPC 南昌站 397 支正式队全部计入赛季 Rating，393 支过题。复盘可对照五项赛前指标和实际名次、奖牌，XCPC Rating 的排名相关性最高（ρ = 0.851）。[南昌单场 Rating](https://junjiecharles.github.io/xcpc-sight/?series=2026-2027&contest=icpc2026nanchang) · [南昌赛后复盘](https://junjiecharles.github.io/xcpc-sight/?series=2026-2027&view=review&reviewContest=icpc2026nanchang) · [赛前快照](https://junjiecharles.github.io/xcpc-sight/?series=2026-2027&view=preview&previewContest=icpc-2026-nanchang)
 
@@ -12,7 +12,7 @@ ICPC 南昌站 397 支正式队全部计入赛季 Rating，393 支过题。复�
 
 ## 浏览站点
 
-大陆七站成绩已全部纳入[WF 名额盘点](https://junjiecharles.github.io/xcpc-sight/?series=2026-2027&view=wf)和[ECF 名额盘点](https://junjiecharles.github.io/xcpc-sight/?series=2026-2027&view=ecf)。按本站口径，WF 区域赛 8 个高校名额中已有 6 校确定，广东工业大学和南京大学仍受香港站结果影响。ECF 大陆成绩渠道共 118 所高校、230 队，其中 31 队在南昌计入。粗框标出当前出线区域，搜索支持上下跳转结果。民间数据，仅供参考，不代表官方结果。[名额盘点说明](doc/qualification-tracker.md)
+大陆七站成绩已全部纳入[WF 名额盘点](https://junjiecharles.github.io/xcpc-sight/?series=2026-2027&view=wf)和[ECF 名额盘点](https://junjiecharles.github.io/xcpc-sight/?series=2026-2027&view=ecf)。按本站口径，WF 区域赛 8 个高校名额中已有 6 校确定，广东工业大学和南京大学仍受香港站结果影响。ECF 大陆成绩渠道共 118 所高校、230 队，其中 31 队在南昌计入。两页可切换五项指标推演香港站。ECF 第二轮暂以大陆 230 队代替第一轮实际报名名单，每校按 3 队上限推演，最多再取 10 队。灰色标签分别标明“重复”和“达上限”。民间数据，仅供参考，不代表官方结果。[名额盘点说明](doc/qualification-tracker.md)
 
 ICPC 盘点暂按同校部分成员重复视为同队处理：按遍历顺序保留先录取队伍、跳过后者，不合并名单或成绩；WF 候选队也按此去重。这是本站暂定口径，具体说明见[身份和去重](doc/qualification-tracker.md#身份和去重)。
 
