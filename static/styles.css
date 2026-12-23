@@ -232,6 +232,64 @@ input, select { width: 100%; min-height: 2.6rem; padding: .55rem .7rem; border: 
 .detail-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.25rem; }
 .panel { min-width: 0; padding: 1.2rem; border: 1px solid var(--line); border-radius: 6px; background: var(--paper); box-shadow: var(--shadow); }
 .panel h3 { margin-bottom: 1rem; }
+#similarity-view { container-type: inline-size; }
+.sim-heading, .sim-summary, .sim-pages { display: flex; align-items: center; flex-wrap: wrap; gap: .4rem .9rem; color: var(--muted); font-size: .9rem; }
+.sim-heading { margin: 1.4rem 0 .3rem; }
+.sim-heading h2 { margin: 0; font-size: 1.6rem; color: var(--ink); }
+.sim-heading h2:focus { outline: none; }
+.sim-heading button, .sim-guide { margin-left: auto; }
+.sim-summary { margin-bottom: .9rem; font-size: .84rem; }
+#sim-picks h2 { margin: 1.35rem 0 .8rem; font-size: 1.1rem; }
+.sim-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr)); gap: .6rem; }
+.sim-pick { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: .2rem .5rem; padding: .8rem 1rem; cursor: pointer; text-align: left; border: 1px solid var(--line); border-radius: 6px; background: var(--paper); overflow-wrap: anywhere; }
+.sim-pick:hover { background: var(--accent-soft); border-color: var(--accent); }
+.sim-pick span { grid-row: 2; font-size: .82rem; color: var(--muted); }
+.sim-pick small { grid-column: 2; grid-row: 1 / 3; color: var(--muted); }
+.sim-pages { justify-content: center; margin-top: 1rem; font-variant-numeric: tabular-nums; }
+.sim-pages button:disabled { color: var(--muted); border-color: var(--line); cursor: default; }
+.sim-wrap { border: 1px solid var(--line); border-radius: 6px; background: var(--paper); box-shadow: var(--shadow); }
+.sim-table { border-spacing: 0; table-layout: fixed; width: 100%; font-size: .875rem; font-variant-numeric: tabular-nums; text-align: center; }
+.sim-table th, .sim-table td { padding: .65rem .45rem; }
+.sim-table th { position: sticky; top: 0; background: #eef2f4; font-size: .8rem; color: #3d4852; }
+.sim-table .sim-event { border-left: 1px solid var(--paper); }
+.sim-table th.sim-event { background: var(--paper); box-shadow: inset 0 -2px var(--accent); }
+.sim-event strong { display: block; font-size: .96rem; color: var(--accent); }
+.sim-table td { border-top: 1px solid #e5e9ed; }
+.sim-table tr:hover td { background: #edf6f8; }
+.sim-table tr > :first-child { color: var(--muted); width: 5%; }
+.sim-table tr > :nth-child(2) { text-align: left; width: 24%; overflow-wrap: anywhere; }
+.sim-table .link-button { margin-right: .55rem; font-weight: 600; }
+.sim-table small { display: block; color: var(--muted); margin-top: .18rem; font-size: .79rem; }
+.sim-extra { width: 18%; font-size: .8rem; }
+.sim-station { display: inline-block; margin: .1rem .15rem; padding: .15rem .35rem; border-radius: 3px; color: var(--ink); }
+.sim-absent, td.sim-extra { color: var(--muted); }
+.sim-table th:nth-child(3), .sim-table th:nth-child(4) { width: 12%; }
+.sim-overlap { color: var(--accent); }
+.sim-track { display: block; background: #e5ebef; border-radius: 2px; width: 80%; margin: .3rem auto 0; }
+.sim-track span { display: block; background: var(--accent); border-radius: inherit; height: 4px; }
+.sim-performance .sim-track span { background: #6c8091; }
+.sim-baseline, .sim-mobile-event { display: none; }
+@container (max-width: 920px) {
+  .sim-guide, .sim-table thead .sim-event, .sim-table thead .sim-extra { display: none; }
+  .sim-baseline { display: flex; flex-wrap: wrap; margin: -.35rem 0 .8rem -.35rem; color: var(--accent); font-size: .85rem; font-weight: 600; }
+  .sim-table, .sim-table tbody { display: block; }
+  .sim-table thead { display: block; position: sticky; top: 0; background: #eef2f4; }
+  .sim-table tr { display: flex; flex-wrap: wrap; align-items: center; }
+  .sim-table th, .sim-table td { padding: .55rem .15rem; border: 0; position: static; }
+  .sim-table tbody tr { border-top: 1px solid var(--line); padding-bottom: .4rem; }
+  .sim-table tr > :first-child { width: 10%; font-size: .77rem; }
+  .sim-table tr > :nth-child(2) { width: 46%; }
+  .sim-score, .sim-table th:nth-child(3), .sim-table th:nth-child(4) { width: 22%; }
+  .sim-table th { font-size: .74rem; }
+  .sim-table td.sim-event, .sim-table td.sim-extra { width: auto; text-align: left; background: transparent; border: 0; font-size: .76rem; padding: .13rem .3rem; }
+  .sim-table td.sim-event { margin: 0 .1rem .2rem .3rem; border-radius: 3px; }
+  .sim-table td.sim-extra { margin-left: .3rem; }
+  .sim-mobile-event { display: inline; }
+  .sim-track { max-width: 5rem; }
+  .sim-heading { margin-top: .85rem; }
+  .sim-heading h2 { font-size: 1.28rem; }
+  .sim-heading button { font-size: .8rem; padding-inline: .6rem; }
+}
 .panel-heading { display: flex; align-items: start; justify-content: space-between; gap: 1rem; }
 .panel-heading h3 { margin-bottom: .25rem; }
 .panel-heading p { margin-bottom: .8rem; color: var(--muted); font-size: .85rem; }
@@ -462,6 +520,7 @@ input, select { width: 100%; min-height: 2.6rem; padding: .55rem .7rem; border: 
   .series-sidebar { position: static; }
   .series-list { grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); }
   .controls { grid-template-columns: 1fr; }
+  .app-content:has(#similarity-view:not([hidden])) .school-filter-menu { width: 100%; }
   .result-count { margin: 0; }
   .detail-grid { grid-template-columns: 1fr; }
 }
@@ -525,9 +584,9 @@ input, select { width: 100%; min-height: 2.6rem; padding: .55rem .7rem; border: 
 .preview-online-rank { text-align: right; }
 .preview-online-separator { text-align: center; color: var(--muted); }
 .preview-online-ranks .preview-ranked-value { column-gap: .35rem; }
-.preview-table tbody tr td.preview-medal-gold { background-color: #fff0bc; }
-.preview-table tbody tr td.preview-medal-silver { background-color: #e8edf2; }
-.preview-table tbody tr td.preview-medal-bronze { background-color: #f3dfcd; }
+.preview-table tbody tr td.preview-medal-gold, #similarity-view [data-medal="gold"] { background-color: #fff0bc; }
+.preview-table tbody tr td.preview-medal-silver, #similarity-view [data-medal="silver"] { background-color: #e8edf2; }
+.preview-table tbody tr td.preview-medal-bronze, #similarity-view [data-medal="bronze"] { background-color: #f3dfcd; }
 
 /* Compact qualification columns within the shared site layout. */
 @media (min-width: 740px) {

@@ -8,7 +8,7 @@ import {
   readQueryState,
   searchCompetitors,
   writeQueryState,
-} from "./data.mjs?v=20261221-125";
+} from "./data.mjs?v=20261223-129";
 import {
   buildDifficultyCurves,
   createProblemRatingStore,
@@ -19,7 +19,7 @@ import {
   readProblemRatingQuery,
   sortProblemRows,
   writeProblemRatingQuery,
-} from "./problem-rating.mjs?v=20261221-125";
+} from "./problem-rating.mjs?v=20261223-129";
 import {
   achievementDisplayParts,
   buildPreviewCutoffs,
@@ -42,15 +42,17 @@ import {
   searchPreviewTeams,
   sortPreviewTeams,
   writePreviewQuery,
-} from "./preview.mjs?v=20261221-125";
+} from "./preview.mjs?v=20261223-129";
 
 import {
   createReviewStore, buildReviewAnalysis, reviewMetrics, reviewComparisonMetrics, reviewComparisonValues,
   sortReviewContests, selectReviewRows, readReviewQuery, writeReviewQuery,
-} from "./review.mjs?v=20261221-125";
+} from "./review.mjs?v=20261223-129";
 
-import { loadQualification } from "./qualification.mjs?v=20261221-125";
-import { renderQualification } from "./qualification-view.mjs?v=20261221-125";
+import { loadQualification } from "./qualification.mjs?v=20261223-129";
+import { renderQualification } from "./qualification-view.mjs?v=20261223-129";
+import { readSimilarityQuery, writeSimilarityQuery, buildSimilarityData } from "./similarity.mjs?v=20261223-129";
+import { renderSimilarity } from "./similarity-view.mjs?v=20261223-129";
 
 const ROW_HEIGHT = 44;
 const OVERSCAN = 8;
@@ -70,6 +72,8 @@ const elements = {
   wfTab: document.querySelector("#wf-tab"),
   ecfTab: document.querySelector("#ecf-tab"),
   ccpcfTab: document.querySelector("#ccpcf-tab"),
+  similarityTab: document.querySelector("#similarity-tab"),
+  similarityView: document.querySelector("#similarity-view"),
   qualificationView: document.querySelector("#qualification-view"),
   reviewView: document.querySelector("#review-view"),
   reviewTitle: document.querySelector("#review-title"),
@@ -142,6 +146,8 @@ const state = {
   siteIndex: null,
   qualification: null,
   ccpcfQualification: null,
+  similarTo: "",
+  similarityPicker: null,
   filtered: [],
   renderFrame: 0,
   problemAvailableSeries: new Set(),
@@ -249,10 +255,12 @@ function setUrl(mode = "replace") {
     sort: state.reviewSort, order: state.reviewOrder,
   });
   if (["wf", "ecf", "ccpcf"].includes(state.view)) url.searchParams.set("view", state.view);
+  url = writeSimilarityQuery(url, state.view, state.similarTo);
   history[mode === "push" ? "pushState" : "replaceState"](null, "", `${url.pathname}${url.search}${url.hash}`);
 }
 
 function showError(error) {
+  elements.similarityView.hidden = true;
   elements.qualificationView.hidden = true;
   console.error(error);
   elements.status.hidden = true;
@@ -446,6 +454,13 @@ function setSchoolMenu(open) {
 
 function applySearch({ resetScroll = true, updateUrl = true } = {}) {
   state.query = elements.searchInput.value;
+  if (state.view === "similarity") {
+    const returning = Boolean(state.similarTo);
+    state.similarTo = "";
+    filterSimilarity();
+    if (updateUrl) setUrl(returning ? "push" : "replace");
+    return;
+  }
   if (state.view === "review") {
     state.filtered = selectReviewRows(state.reviewAnalysis, {
       sort: state.reviewSort, order: state.reviewOrder, query: state.query, schools: state.schools,
@@ -502,7 +517,14 @@ function applySearch({ resetScroll = true, updateUrl = true } = {}) {
   if (updateUrl) setUrl();
 }
 
+function supportsSimilarity(entry) {
+  return entry?.id === "2026-2027" && entry.path && entry.reviewPath;
+}
+
 function updateSeriesMode() {
+  elements.similarityTab.hidden = !supportsSimilarity(state.seriesEntry);
+  elements.similarityTab.setAttribute("aria-selected", String(state.view === "similarity"));
+  if (state.view !== "similarity") elements.similarityView.hidden = true;
   const qualificationSupported = Boolean(state.seriesEntry?.qualificationPath);
   elements.wfTab.hidden = !qualificationSupported;
   elements.ecfTab.hidden = !qualificationSupported;
@@ -2020,6 +2042,9 @@ function updateSeriesNavigation() {
 async function loadSeries(seriesId, queryState = {}) {
   const loadVersion = ++seriesLoadVersion;
   state.view = "loading";
+  elements.similarityView.hidden = true;
+  state.similarTo = queryState.similarTo ?? "";
+  state.similarityPicker = null;
   elements.qualificationView.hidden = true;
   state.qualification = null;
   state.ccpcfQualification = null;
@@ -2081,7 +2106,9 @@ async function loadSeries(seriesId, queryState = {}) {
   elements.searchInput.value = state.query;
   renderSchoolControls();
   updateSeriesMode();
-  if (["wf", "ecf", "ccpcf"].includes(queryState.view) && (queryState.view === "ccpcf" ? entry.ccpcfQualificationPath : entry.qualificationPath)) {
+  if (queryState.view === "similarity" && supportsSimilarity(entry)) {
+    await showSimilarity();
+  } else if (["wf", "ecf", "ccpcf"].includes(queryState.view) && (queryState.view === "ccpcf" ? entry.ccpcfQualificationPath : entry.qualificationPath)) {
     await showQualification(queryState.view);
   } else if (queryState.view === "review" && entry.reviewPath) {
     await showReview(queryState);
@@ -2119,6 +2146,7 @@ async function initialize() {
     ...readProblemRatingQuery(location.href),
     ...readPreviewQuery(location.href),
     ...readReviewQuery(location.href),
+    ...readSimilarityQuery(location.href),
   };
   if (["preview", "review", "wf", "ecf", "ccpcf"].includes(new URL(location.href).searchParams.get("view"))) query.view = new URL(location.href).searchParams.get("view");
   for (const entry of index.series) {
@@ -2146,6 +2174,59 @@ async function initialize() {
   await loadSeries(seriesId, query);
 }
 
+function filterSimilarity() {
+  const picker = state.similarityPicker;
+  const found = searchCompetitors(picker.people, state.query, state.schools);
+  elements.resultCount.textContent = `${found.length.toLocaleString("zh-CN")} 位参赛者`;
+  elements.clearSearchButton.disabled = !state.query && !state.schools.length;
+  picker.showPicks(found);
+}
+
+async function showSimilarity(updateUrl = false) {
+  const entry = state.seriesEntry;
+  if (!supportsSimilarity(entry) || state.view === "similarity") return;
+  const version = seriesLoadVersion;
+  state.view = "similarity";
+  state.contestId = "";
+  state.competitorId = "";
+  updateSeriesMode();
+  for (const view of [elements.seriesView, elements.previewView, elements.reviewView,
+    elements.problemRatingView, elements.detailView, elements.participantControls, elements.status]) view.hidden = true;
+  if (!state.index.competitorById.has(state.similarTo)) state.similarTo = "";
+  elements.similarityView.hidden = false;
+  const results = elements.similarityView.querySelector("#sim-results");
+  elements.similarityView.querySelector("#sim-picks").hidden = true;
+  results.hidden = false;
+  results.textContent = "正在加载赛果…";
+  const isCurrent = () => version === seriesLoadVersion && state.view === "similarity";
+  let review = state.review;
+  try {
+    review ??= await reviewStore.getSeries(entry, state.previews);
+  } catch (error) {
+    if (isCurrent()) throw error;
+    return;
+  }
+  if (!isCurrent()) return;
+  const data = buildSimilarityData(state.series, review, state.previews);
+  data.contests = data.contests.map(c => ({ ...c, label: previewShortTitle(c.preview) }));
+  state.similarityPicker = renderSimilarity(elements.similarityView, state.index, data, id => {
+    state.similarTo = id;
+    setUrl("push");
+  });
+  state.availableSchools = listSchools(state.similarityPicker.people);
+  state.schools = state.schools.filter(school => state.availableSchools.includes(school));
+  elements.searchLabelText.textContent = "搜索参赛者或学校";
+  elements.searchInput.placeholder = "输入参赛者名称或学校";
+  elements.searchInput.value = state.query;
+  elements.participantControls.hidden = false;
+  renderSchoolControls();
+  filterSimilarity();
+  if (state.similarTo) state.similarityPicker.showResult(state.index.competitorById.get(state.similarTo));
+  if (updateUrl) setUrl("push");
+}
+
+elements.similarityTab.addEventListener("click", () => showSimilarity(true).catch(showError));
+
 async function showQualification(mode, updateUrl = false) {
   const entry = state.seriesEntry;
   if (!(mode === "ccpcf" ? entry?.ccpcfQualificationPath : entry?.qualificationPath)) return showSeries();
@@ -2172,6 +2253,10 @@ elements.ecfTab.addEventListener("click", () => showQualification("ecf", true).c
 elements.ccpcfTab.addEventListener("click", () => showQualification("ccpcf", true).catch(showError));
 
 elements.searchInput.addEventListener("input", () => applySearch());
+elements.searchInput.addEventListener("keydown", event => {
+  if (state.view !== "similarity" || event.isComposing || event.key !== "Enter") return;
+  elements.similarityView.querySelector("#sim-picks:not([hidden]) .sim-pick")?.click();
+});
 document.querySelector('#preview-team-filter').addEventListener('click', event => {
   const button = event.target.closest('button[data-team-type]');
   if (!button || button.dataset.teamType === state.previewTeamType) return;
@@ -2200,7 +2285,8 @@ elements.schoolFilter.addEventListener("keydown", (event) => {
   }
 });
 document.addEventListener("click", (event) => {
-  if (!elements.schoolFilter.contains(event.target)) setSchoolMenu(false);
+  // Selecting a school replaces the clicked option before the event bubbles here.
+  if (!event.composedPath().includes(elements.schoolFilter)) setSchoolMenu(false);
 });
 elements.participantRatingTab.addEventListener("click", openSeriesHome);
 elements.problemRatingTab.addEventListener("click", () => {
@@ -2244,6 +2330,7 @@ window.addEventListener("popstate", () => {
   const query = {
     ...readQueryState(location.href), ...readProblemRatingQuery(location.href),
     ...readPreviewQuery(location.href), ...readReviewQuery(location.href),
+    ...readSimilarityQuery(location.href),
   };
   const view = new URL(location.href).searchParams.get("view");
   if (["preview", "review", "wf", "ecf", "ccpcf"].includes(view)) query.view = view;
