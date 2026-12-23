@@ -15,6 +15,9 @@
 
 /* Qualification boards share the site's paper, ink and accent palette. */
 .series-mode-switch { max-width: 100%; flex-wrap: wrap; }
+.qualification-round-one { display: flex; flex-wrap: wrap; align-items: baseline; gap: .4rem 1rem; margin-bottom: .8rem; font-size: .9rem; }
+.qualification-round-one a { color: var(--accent); font-weight: 650; text-underline-offset: 3px; }
+.qualification-round-one span { text-wrap: pretty; }
 .qualification-disclaimer { padding: .65rem 1rem; border-left: 3px solid var(--accent); background: var(--accent-soft); color: #124f63; font-weight: 650; border-radius: 3px; }
 .qualification-legend { display: flex; flex-wrap: wrap; gap: .5rem; margin: 1rem 0; }
 .qualification-key { display: inline-flex; align-items: center; gap: .4rem; border: 1px solid var(--line); padding: .3rem .55rem; border-radius: 4px; font-size: .74rem; }

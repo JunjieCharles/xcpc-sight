@@ -1,4 +1,4 @@
-import { findSimilar, similarityCandidates } from "./similarity.mjs?v=20261223-129";
+import { findSimilar, similarityCandidates } from "./similarity.mjs?v=20261224-130";
 
 function el(tag, cls, text) {
   const item = document.createElement(tag);

@@ -82,6 +82,22 @@ test("qualification tabs, deep links, filters and shared responsive layout", { s
         assert.equal(await evaluate("document.querySelectorAll('.qualification-stats, .qualification-explanation, .qualification-assumption').length"), 0);
         assert.equal(await evaluate("document.querySelector('.qualification-disclaimer').nextElementSibling.className"), "qualification-legend");
         assert.equal(await evaluate("document.querySelectorAll('.qualification-rule-notice, .section-heading .qualification-rule-link').length"), 0);
+        assert.equal(await evaluate("document.querySelectorAll('.qualification-round-one').length"), mode === "ecf" ? 1 : 0);
+        if (mode === "ecf") {
+          assert.match(await evaluate("document.querySelector('.qualification-round-one').textContent"), /118 校、230 支晋级队伍/);
+          const links = await evaluate("[...document.querySelectorAll('.qualification-round-one a')].map(a => [a.href, a.target])");
+          assert.deepEqual(links, [
+            [new URL("sources/icpc-2026-ecf-round1.pdf", siteUrl).href, "_blank"],
+            ["https://icpc.pku.edu.cn/tzgg/92f0fd6f200f483aa038285627410acf.htm", "_blank"],
+          ]);
+          if (width === 390 || width === 1440) {
+            const pdf = await fetch(links[0][0]);
+            assert.equal(pdf.status, 200);
+            assert.match(pdf.headers.get("content-type"), /^application\/pdf/);
+            assert.equal(Buffer.from(await pdf.arrayBuffer()).toString("ascii", 0, 5), "%PDF-");
+          }
+          assert.deepEqual(await evaluate("[...document.querySelectorAll('.qualification-station-title')].slice(0, 3).map(e => e.textContent)"), ["沈阳", "南昌", "西安"]);
+        }
         if (mode !== "ccpcf") {
           const nanchangHeader = "[...document.querySelectorAll('.qualification-station-title')].find(e => e.textContent === '南昌').parentElement";
           assert.deepEqual(await evaluate(`[...${nanchangHeader}.querySelectorAll('small')].map(e => e.textContent)`), ["12-20"]);
@@ -111,7 +127,7 @@ test("qualification tabs, deep links, filters and shared responsive layout", { s
         }[mode]);
         assert.equal(await evaluate("document.querySelectorAll('.qualification-channel-heading .qualification-rule-link').length"), 1);
         assert.deepEqual(await evaluate("[...document.querySelectorAll('.qualification-quota-list strong')].filter(e => e.textContent.includes('（本页不包含）')).map(e => e.textContent.split('（')[0])"), {
-          wf: [], ecf: ["贡献奖励", "激励"], ccpcf: ["女生专场", "高职高专", "承办奖励", "港澳台及海外学校"],
+          wf: [], ecf: ["奖励", "推广"], ccpcf: ["女生专场", "高职高专", "承办奖励", "港澳台及海外学校"],
         }[mode]);
         assert.equal(await evaluate("document.querySelectorAll('.qualification-quota-list li').length"), mode === "ccpcf" ? 6 : 4);
         assert.equal(await evaluate("(() => { const rows = [...document.querySelectorAll('.qualification-quota-list li')]; return rows.every((row, i) => row.querySelector('strong').textContent && row.querySelector('span').textContent && (!i || row.getBoundingClientRect().top >= rows[i - 1].getBoundingClientRect().bottom)); })()"), true, "quota categories occupy separate rows with counts and descriptions");

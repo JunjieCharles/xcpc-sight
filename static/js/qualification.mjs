@@ -1,7 +1,7 @@
 // Qualification uses official results; pending stations can also show a preview.
-import { fetchJson, resolveDataUrl } from "./data.mjs?v=20261223-129";
-import { previewMedalEnds } from "./preview.mjs?v=20261223-129";
-import { applyStationForecasts, forecastOutlooks } from "./qualification-forecast.mjs?v=20261223-129";
+import { fetchJson, resolveDataUrl } from "./data.mjs?v=20261224-130";
+import { previewMedalEnds } from "./preview.mjs?v=20261224-130";
+import { applyStationForecasts, forecastOutlooks } from "./qualification-forecast.mjs?v=20261224-130";
 
 export const ecfForecastOutlooks = {
   safe: forecastOutlooks.safe,
@@ -108,9 +108,19 @@ function schoolRepresentatives(teams) {
   });
 }
 
+// Table 2 of the Dec 22 notice puts Nanchang before Xi'an (both 393).
+// This order is specific to the published ECF round, not a WF tie-break.
+export function hasEcfRoundOneNotice(data, mode) {
+  return mode === "ecf" && data.seriesId === "2026-2027" && data.asOf === "2026-12-20"
+    && data.stations.every(s => s.region !== "mainland" || s.status === "finished");
+}
+
 export function orderedStations(data, mode) {
+  const published = hasEcfRoundOneNotice(data, mode);
+  const priority = s => published && s.id === "icpc2026nanchang" && s.effectiveCount === 393 ? 0 : 1;
   return data.stations.filter(s => mode === "wf" || s.region === "mainland")
-    .toSorted((a, b) => stationSize(b) - stationSize(a) || a.date.localeCompare(b.date) || a.id.localeCompare(b.id))
+    .toSorted((a, b) => stationSize(b) - stationSize(a) || priority(a) - priority(b)
+      || a.date.localeCompare(b.date) || a.id.localeCompare(b.id))
     .map(station => {
       const scored = station.teams.filter(team => team.solved > 0);
       return { ...station, entries: mode === "wf" ? schoolRepresentatives(scored) : scored };

@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import fs from "node:fs";
 import test from "node:test";
 
@@ -13,7 +14,7 @@ test("ICPC boards never color a selected place by slot pressure", () => {
     assert.equal(cellPresentation({ role }).className, role);
   }
 });
-import { buildQualification, scanQualification, orderedStations, validateQualification, cellPresentation, qualificationRegionEdges } from "../static/js/qualification.mjs";
+import { buildQualification, scanQualification, orderedStations, validateQualification, cellPresentation, hasEcfRoundOneNotice, qualificationRegionEdges } from "../static/js/qualification.mjs";
 
 test("ECF labels distinguish the cap without changing duplicate colors", () => {
   const cell = { role: "duplicate" };
@@ -446,6 +447,22 @@ test("ties and incomplete identity cannot produce false certainty; invalid snaps
   assert.throws(() => validateQualification(fake), /no results/);
 });
 
+test("ECF round one matches the attached Dec 22 notice in Table 2 order", () => {
+  const d = JSON.parse(fs.readFileSync(new URL("../static/data/qualification/2026-2027.json", import.meta.url)));
+  const sha256 = value => createHash("sha256").update(value).digest("hex");
+  const pdf = fs.readFileSync(new URL("../static/sources/icpc-2026-ecf-round1.pdf", import.meta.url));
+  assert.equal(sha256(pdf), "618eed98684a69b2ecebf9d2e637419e8911ca72ccb6b152e1527a64b01756c1");
+  assert.equal(hasEcfRoundOneNotice(d, "ecf"), true);
+  assert.equal(hasEcfRoundOneNotice(d, "wf"), false);
+  assert.equal(hasEcfRoundOneNotice({ ...d, seriesId: "2027-2028" }, "ecf"), false);
+  // Digest derived independently from the PDF, sorting only members within each row.
+  const rows = [...buildQualification(d, "ecf").current.selected.values()]
+    .map(({ team }) => [team.school, team.name, ...team.members.toSorted()]);
+  assert.equal(sha256(JSON.stringify(rows)), "addf461ab493369f58b09180e623390bc17c582728277b13969a1cc506bb8dd9");
+  d.stations.find(s => s.title === "南昌").status = "pending";
+  assert.equal(hasEcfRoundOneNotice(d, "ecf"), false);
+});
+
 test("published Nanchang snapshot is deterministic, excludes stars, and preserves inputs", () => {
   const d = JSON.parse(fs.readFileSync(new URL("../static/data/qualification/2026-2027.json", import.meta.url)));
   const before = JSON.stringify(d);
@@ -464,7 +481,8 @@ test("published Nanchang snapshot is deterministic, excludes stars, and preserve
   const shanghai = ecf.stations.find(s => s.title === "上海");
   assert.equal(shanghai.entries[0].name, "PERFECT GIRL");
   const entries = [...ecf.current.selected.values()];
-  assert.deepEqual(ecf.stations.map((_, i) => entries.filter(e => e.column === i).length), [31, 43, 31, 37, 25, 28, 35]);
+  assert.deepEqual(ecf.stations.map((s, i) => [s.title, entries.filter(e => e.column === i).length]),
+    [["沈阳", 31], ["南昌", 31], ["西安", 43], ["武汉", 37], ["上海", 25], ["南京", 28], ["成都", 35]]);
   assert.equal(new Set(entries.map(e => e.team.schoolKey)).size, 118);
   assert.equal(entries.at(-1).team.name, "咕咕嘎嘎");
   assert.deepEqual(ecf.forecastMetrics, []);

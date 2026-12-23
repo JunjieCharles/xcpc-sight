@@ -8,7 +8,7 @@ import {
   readQueryState,
   searchCompetitors,
   writeQueryState,
-} from "./data.mjs?v=20261223-129";
+} from "./data.mjs?v=20261224-130";
 import {
   buildDifficultyCurves,
   createProblemRatingStore,
@@ -19,7 +19,7 @@ import {
   readProblemRatingQuery,
   sortProblemRows,
   writeProblemRatingQuery,
-} from "./problem-rating.mjs?v=20261223-129";
+} from "./problem-rating.mjs?v=20261224-130";
 import {
   achievementDisplayParts,
   buildPreviewCutoffs,
@@ -42,17 +42,17 @@ import {
   searchPreviewTeams,
   sortPreviewTeams,
   writePreviewQuery,
-} from "./preview.mjs?v=20261223-129";
+} from "./preview.mjs?v=20261224-130";
 
 import {
   createReviewStore, buildReviewAnalysis, reviewMetrics, reviewComparisonMetrics, reviewComparisonValues,
   sortReviewContests, selectReviewRows, readReviewQuery, writeReviewQuery,
-} from "./review.mjs?v=20261223-129";
+} from "./review.mjs?v=20261224-130";
 
-import { loadQualification } from "./qualification.mjs?v=20261223-129";
-import { renderQualification } from "./qualification-view.mjs?v=20261223-129";
-import { readSimilarityQuery, writeSimilarityQuery, buildSimilarityData } from "./similarity.mjs?v=20261223-129";
-import { renderSimilarity } from "./similarity-view.mjs?v=20261223-129";
+import { loadQualification } from "./qualification.mjs?v=20261224-130";
+import { renderQualification } from "./qualification-view.mjs?v=20261224-130";
+import { readSimilarityQuery, writeSimilarityQuery, buildSimilarityData } from "./similarity.mjs?v=20261224-130";
+import { renderSimilarity } from "./similarity-view.mjs?v=20261224-130";
 
 const ROW_HEIGHT = 44;
 const OVERSCAN = 8;

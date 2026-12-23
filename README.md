@@ -12,9 +12,9 @@ ICPC 南昌站 397 支正式队全部计入赛季 Rating，393 支过题。复�
 
 ## 浏览站点
 
-大陆七站成绩已全部纳入[WF 名额盘点](https://junjiecharles.github.io/xcpc-sight/?series=2026-2027&view=wf)和[ECF 名额盘点](https://junjiecharles.github.io/xcpc-sight/?series=2026-2027&view=ecf)。按本站口径，WF 区域赛 8 个高校名额中已有 6 校确定，广东工业大学和南京大学仍受香港站结果影响。ECF 大陆成绩渠道共 118 所高校、230 队，其中 31 队在南昌计入。两页可切换五项指标推演香港站。ECF 第二轮暂以大陆 230 队代替第一轮实际报名名单，每校按 3 队上限推演，最多再取 10 队。灰色标签分别标明“重复”和“达上限”。民间数据，仅供参考，不代表官方结果。[名额盘点说明](doc/qualification-tracker.md)
+大陆七站成绩已全部纳入[WF 名额盘点](https://junjiecharles.github.io/xcpc-sight/?series=2026-2027&view=wf)和[ECF 名额盘点](https://junjiecharles.github.io/xcpc-sight/?series=2026-2027&view=ecf)。按本站口径，WF 区域赛 8 个高校名额中已有 6 校确定，广东工业大学和南京大学仍受香港站结果影响。ECF 大陆七站的 118 所高校、230 支晋级队伍与[首轮公示 PDF](static/sources/icpc-2026-ecf-round1.pdf)一致。两页可切换五项指标推演香港站。ECF 第二轮暂以大陆 230 队代替第一轮实际报名名单，每校按 3 队上限推演，最多再取 10 队。灰色标签分别标明“重复”和“达上限”。民间数据，仅供参考，不代表官方结果。[名额盘点说明](doc/qualification-tracker.md)
 
-ICPC 盘点暂按同校部分成员重复视为同队处理：按遍历顺序保留先录取队伍、跳过后者，不合并名单或成绩；WF 候选队也按此去重。这是本站暂定口径，具体说明见[身份和去重](doc/qualification-tracker.md#身份和去重)。
+[ICPC 首轮公示](https://icpc.pku.edu.cn/tzgg/92f0fd6f200f483aa038285627410acf.htm)明确有一名选手相同的队伍不重复录取。本站按同校成员姓名判断，保留先录取的队伍。WF 候选队也暂按此去重。详见[身份和去重](doc/qualification-tracker.md#身份和去重)。
 
 **CCPCF 名额盘点**已纳入长春、乐山、荆州和厦门四站成绩。按同校重叠成员合并队伍、取最好名次，100 所学校取得第一名额，其中 20 所另取得第二名额。两条渠道沿用 2025–2026 赛季规则，均包含边界并列。女生、高职及特殊奖励另行分配。[查看盘点](https://junjiecharles.github.io/xcpc-sight/?series=2026-2027&view=ccpcf) · [规则与盘点口径](doc/ccpcf-qualification-tracker.md)
 

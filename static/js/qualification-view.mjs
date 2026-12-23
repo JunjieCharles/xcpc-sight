@@ -1,12 +1,20 @@
-import { buildQualification, cellPresentation, ecfForecastOutlooks, wfForecastOutlooks, qualificationDuplicateLabel, qualificationRegionEdges, stationSize } from "./qualification.mjs?v=20261223-129";
-import { buildCcpcfQualification, ccpcfRegionEdges } from "./ccpcf-qualification.mjs?v=20261223-129";
-import { forecastOutlooks } from "./qualification-forecast.mjs?v=20261223-129";
+import { buildQualification, cellPresentation, ecfForecastOutlooks, wfForecastOutlooks, hasEcfRoundOneNotice, qualificationDuplicateLabel, qualificationRegionEdges, stationSize } from "./qualification.mjs?v=20261224-130";
+import { buildCcpcfQualification, ccpcfRegionEdges } from "./ccpcf-qualification.mjs?v=20261224-130";
+import { forecastOutlooks } from "./qualification-forecast.mjs?v=20261224-130";
 
 function el(tag, className = "", text = "") {
   const element = document.createElement(tag);
   element.className = className;
   element.textContent = text;
   return element;
+}
+
+function sourceLink(label, href, className = "") {
+  const link = el("a", className, label);
+  link.href = href;
+  link.target = "_blank";
+  link.rel = "noopener noreferrer";
+  return link;
 }
 
 export function renderQualification(container, data, mode, previews = []) {
@@ -23,11 +31,19 @@ export function renderQualification(container, data, mode, previews = []) {
   title.id = "qualification-title";
   titleBlock.append(title);
   const headingNote = el("p", "section-note", `2026–2027 赛季 · ${ccpcf ? "" : "已赛成绩"}截至 ${data.asOf}`);
-  const ruleLink = el("a", "qualification-rule-link", "查看规则");
-  ruleLink.href = data.rules[mode === "ecf" ? 1 : 0].url;
-  ruleLink.target = "_blank";
-  ruleLink.rel = "noopener noreferrer";
+  const ruleLink = sourceLink("查看规则", data.rules[mode === "ecf" ? 1 : 0].url, "qualification-rule-link");
   heading.append(titleBlock, headingNote);
+  container.append(heading);
+  const published = hasEcfRoundOneNotice(data, mode);
+  if (published) {
+    const notice = el("div", "qualification-round-one");
+    notice.append(
+      sourceLink("首轮名额公示（PDF）", "./sources/icpc-2026-ecf-round1.pdf"),
+      sourceLink("官网公告", "https://icpc.pku.edu.cn/tzgg/92f0fd6f200f483aa038285627410acf.htm"),
+      el("span", "", "大陆七站 118 校、230 支晋级队伍与 12 月 22 日公示一致。"),
+    );
+    container.append(notice);
+  }
   const disclaimer = el("p", "qualification-disclaimer", data.disclaimer);
   disclaimer.setAttribute("role", "note");
   const legend = el("div", "qualification-legend");
@@ -121,8 +137,13 @@ export function renderQualification(container, data, mode, previews = []) {
     quotaBox([
       ["大陆赛站成绩", `${model.quota} 个`, `按大陆赛站成绩逐行录取，每校最多 ${model.cap} 队。`],
       ["香港第二轮", "≤10 个", "按香港站获奖队伍名次补充录取。"],
-      ["贡献奖励", "≤40 个", "奖励近三年晋级 WF 的高校及当年区域赛承办、出题高校。", true],
-      ["激励", "≤10 个", "从剩余名额中分配给未获成绩或贡献奖励名额的高校，每校最多 1 个。", true],
+      ...(published ? [
+        ["奖励", "40 个", "获奖励高校每校最多 4 队，扣除超出上限的名额后，32 校共增加 32 席。", true],
+        ["推广", "申请制", "未获晋级或奖励名额的高校可向组委会申请。", true],
+      ] : [
+        ["贡献奖励", "≤40 个", "奖励近三年晋级 WF 的高校及当年区域赛承办、出题高校。", true],
+        ["激励", "≤10 个", "从剩余名额中分配给未获成绩或贡献奖励名额的高校，每校最多 1 个。", true],
+      ]),
     ]);
   }
   const toolbar = el("div", "qualification-toolbar");
@@ -342,7 +363,7 @@ export function renderQualification(container, data, mode, previews = []) {
   });
   search.addEventListener("input", () => draw());
   scope.addEventListener("change", () => draw());
-  container.append(heading, disclaimer, legend);
+  container.append(disclaimer, legend);
   if (model.forecastMetrics?.length) {
     const controls = el("div", "qualification-forecast-metrics");
     const label = el("span", "review-metric-title", "前瞻排名指标");

@@ -3,7 +3,7 @@
 | 功能 | 文档 |
 | --- | --- |
 | ICPC EC Final 名额分配与 WF 晋级规则原件、版本和统计口径归档 | [icpc-advancement-rules.md](icpc-advancement-rules.md) |
-| WF 与 ECF 名额盘点、正式名单规模与待赛估计、已赛站 last AC 顺位、南昌赛后七站成绩与大陆名额分布、香港站高校榜和第二轮推演、重复与达上限标签、名额挤出与校内竞争、成员去重及保守风险判断 | [qualification-tracker.md](qualification-tracker.md) |
+| WF 与 ECF 名额盘点、正式名单规模与待赛估计、已赛站 last AC 顺位、南昌赛后七站成绩、ECF 首轮公示与逐队核对、香港站高校榜和第二轮推演、重复与达上限标签、名额挤出与校内竞争、成员去重及保守风险判断 | [qualification-tracker.md](qualification-tracker.md) |
 | CCPCF 名额盘点、成员重叠合并、两条学校名额渠道、各站前瞻排名指标切换与名额危险度、四站完赛盘点及出线区域边框 | [ccpcf-qualification-tracker.md](ccpcf-qualification-tracker.md) |
 | 本地学校别名、更名维护与加载 | [school-aliases.md](school-aliases.md) |
 | 个人与报名实体 rating 规则、系列计算及队伍归一化 LSE 聚合 | [rating-rules.md](rating-rules.md) |
